@@ -1,0 +1,2893 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaGuard 智慧水質監控台</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #101828;
+      --panel-2: #141f35;
+      --inset: #080e1a;
+      --border: rgba(56, 189, 248, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #22d3ee;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.12), transparent 38%), var(--bg);
+      color: var(--text);
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden { display: none !important; }
+
+    .container {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Layout Helpers */
+    .flex { display: flex; align-items: center; }
+    .wrap { flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .gap-1 { gap: 6px; }
+    .gap-2 { gap: 10px; }
+    .gap-3 { gap: 14px; }
+
+    /* Cards */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+    }
+
+    .card-amber { border-color: rgba(251, 191, 36, 0.45); }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-soft);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .pill-ok {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .pill-cyan {
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .pill-warn {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .pill-danger {
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+
+    .pill-muted {
+      color: var(--muted);
+      background: rgba(51, 65, 85, 0.38);
+      border-color: rgba(100, 116, 139, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .dot-pulse { animation: pulse 1.8s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #17233a;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    .btn:hover { background: #1e2e4c; border-color: rgba(56, 189, 248, 0.5); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; min-height: 30px; border-radius: 8px; }
+
+    .btn-cyan {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: rgba(34, 211, 238, 0.65);
+      color: #a5f3fc;
+    }
+
+    .btn-ok {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.7);
+      color: #fde68a;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #fecdd3;
+    }
+
+    .input {
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+      min-height: 36px;
+    }
+
+    .input:focus { border-color: var(--cyan); }
+
+    .gas-input { flex: 1 1 240px; min-width: 180px; }
+
+    /* Top Header */
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-row {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Grids */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    /* KPI Cards */
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(6, 182, 212, 0.18);
+    }
+
+    .kpi-name { font-size: 13px; font-weight: 700; color: #f1f5f9; }
+
+    .kpi-wave-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sky);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .kpi-card:hover .kpi-wave-tag { background: rgba(34, 211, 238, 0.25); color: #fff; }
+
+    .kpi-val { font-size: 28px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em; }
+    .kpi-unit { font-size: 13px; color: var(--muted); margin-left: 3px; }
+    .kpi-target { font-size: 12px; color: var(--muted); }
+
+    .bar-track {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .ph-track {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 25%, #10b981 50%, #38bdf8 75%, #8b5cf6 100%);
+    }
+
+    .ph-marker {
+      position: absolute;
+      top: 50%;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #0b1220;
+      transform: translate(-50%, -50%);
+      transition: left 0.25s ease;
+    }
+
+    .water-track {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+
+    .water-mark {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2px;
+      border-radius: 2px;
+    }
+
+    /* Device Status Strip */
+    .dev-strip {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dev-strip.active {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .dev-strip.disabled {
+      opacity: 0.5;
+      filter: grayscale(0.7);
+    }
+
+    .dev-label { font-weight: 700; font-size: 13px; color: #f1f5f9; }
+    .dev-pin { font-size: 11px; color: var(--muted); margin-left: 4px; }
+
+    /* Auto Decision & Manual Control */
+    .headline-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 4px solid var(--sky);
+      font-weight: 700;
+      font-size: 14px;
+      color: #f8fafc;
+      margin: 10px 0;
+    }
+
+    .headline-box.is-active { background: rgba(16, 185, 129, 0.12); border-left-color: var(--emerald); }
+    .headline-box.is-warn { background: rgba(245, 158, 11, 0.13); border-left-color: var(--amber); }
+    .headline-box.is-danger { background: rgba(244, 63, 94, 0.14); border-left-color: var(--rose); }
+
+    .reason-card {
+      background: var(--inset);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .reason-card.is-active { border-color: rgba(52, 211, 153, 0.5); }
+    .reason-card.is-warn { border-color: rgba(251, 191, 36, 0.55); }
+    .reason-card.is-danger { border-color: rgba(251, 113, 133, 0.6); }
+
+    .reason-title { font-weight: 700; font-size: 12px; color: var(--sky); }
+    .reason-card.is-active .reason-title { color: var(--emerald); }
+    .reason-card.is-warn .reason-title { color: var(--amber); }
+    .reason-card.is-danger .reason-title { color: var(--rose); }
+
+    .manual-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .manual-btn:hover { border-color: var(--cyan); }
+    .manual-btn.on {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald);
+      color: #ecfdf5;
+    }
+    .manual-btn.stop {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+    }
+
+    /* Target Form */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field input { width: 100%; }
+
+    /* Chart Boxes */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: var(--inset);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chart-box canvas,
+    .wave-canvas-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(8, 14, 26, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      min-width: 155px;
+    }
+
+    .tip-head { font-weight: 700; margin-bottom: 4px; color: var(--cyan); }
+    .tip-row { display: flex; justify-content: space-between; gap: 10px; line-height: 1.5; }
+    .tip-sub { color: var(--muted); font-size: 11px; margin-top: 4px; border-top: 1px solid rgba(148, 163, 184, 0.16); padding-top: 4px; }
+
+    /* Wiring Section */
+    .wiring-svg-wrap {
+      width: 100%;
+      background: var(--inset);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .wiring-svg {
+      display: block;
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+    }
+
+    .wg-dim { opacity: 0.14; transition: opacity 0.2s ease; }
+    .wg-show { opacity: 1; transition: opacity 0.2s ease; }
+
+    .wire-flow {
+      stroke-dasharray: 9 6;
+      animation: wireFlow 0.7s linear infinite;
+      filter: url(#svgGlow);
+    }
+
+    @keyframes wireFlow {
+      to { stroke-dashoffset: -15; }
+    }
+
+    .node-live rect {
+      stroke: #34d399 !important;
+      stroke-width: 2.4 !important;
+      filter: url(#svgGlow);
+    }
+
+    .pin-table-wrap { width: 100%; overflow-x: auto; margin-top: 12px; }
+
+    table.pin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.pin-table th,
+    table.pin-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      white-space: nowrap;
+    }
+
+    table.pin-table th {
+      color: var(--sky);
+      background: rgba(15, 23, 42, 0.8);
+      font-weight: 700;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-lg { max-width: 960px; max-height: 92vh; overflow-y: auto; }
+
+    .wave-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .wave-stat-box {
+      background: var(--inset);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .wave-stat-label { font-size: 11px; color: var(--muted); }
+    .wave-stat-val { font-size: 16px; font-weight: 800; color: #f8fafc; }
+
+    .wave-canvas-box {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: var(--inset);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* AI 助手 */
+    .ai-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .ai-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ai-row .input { flex: 1 1 220px; }
+    .ai-hint { font-size: 12px; color: var(--muted); }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); color: #bae6fd;
+    }
+    .chip:hover { border-color: var(--cyan); }
+    .ai-answer {
+      white-space: pre-wrap; min-height: 96px; padding: 12px 14px; border-radius: 10px;
+      background: var(--inset); border: 1px solid var(--border-soft); font-size: 14px; line-height: 1.7;
+    }
+    .ai-confirm {
+      padding: 12px 14px; border-radius: 10px; background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.55); display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .trace-step { margin-top: 8px; }
+    .trace-step b { color: var(--sky); font-size: 12px; }
+    .trace-pre {
+      margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--inset);
+      border: 1px solid var(--border-soft); font-size: 11.5px; color: #cbd5e1;
+      white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto;
+    }
+    details.trace summary { cursor: pointer; color: var(--sky); font-weight: 700; font-size: 13px; }
+    @media (max-width: 1024px) { .ai-grid { grid-template-columns: 1fr; } }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #142038;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.ok { border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+    .toast.warn { border-color: rgba(251, 191, 36, 0.65); color: #fde68a; }
+    .toast.danger { border-color: rgba(251, 113, 133, 0.65); color: #fecdd3; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 10px; gap: 10px; }
+      .grid-4 { grid-template-columns: 1fr; }
+      .wave-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wave-canvas-box { height: 260px; }
+      .chart-box { height: 250px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ==================== 1. 頂部工具列 ==================== -->
+    <header class="card">
+      <div class="flex wrap between gap-2">
+        <div class="brand-title">
+          <span>💧</span>
+          <span>AquaGuard 智慧水質監控台</span>
+        </div>
+        <div class="flex wrap gap-1">
+          <span id="badgeSync" class="pill pill-muted"><span class="dot"></span><span>模擬串流：關</span></span>
+          <span id="badgeGas" class="pill pill-muted">🤖 AI：未連線</span>
+          <span id="badgeSysState" class="pill pill-muted">待命 (IDLE)</span>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <button id="btnModeToggle" class="btn btn-cyan" type="button">🤖 控制模式：自動</button>
+        <button id="btnSimStream" class="btn" type="button">📡 模擬串流：關</button>
+        <button id="btnAiJump" class="btn btn-cyan" type="button">🤖 AI 助手</button>
+        <button id="btnWiringJump" class="btn" type="button">🔌 接線圖（規劃）</button>
+        <input id="csvFileInput" class="hidden" type="file" accept=".csv,text/csv" />
+        <button id="btnLoadCsv" class="btn" type="button">📂 載入 CSV</button>
+        <button id="btnExportCsv" class="btn" type="button">💾 匯出 CSV</button>
+        <span class="ai-hint">本專題未接實體硬體：數據由「模擬串流」或「情境演練」產生</span>
+      </div>
+    </header>
+
+    <!-- ==================== 2. 四張感測器 KPI 卡片 ==================== -->
+    <section class="grid-4">
+      <article class="kpi-card" data-wave="temp" tabindex="0">
+        <div class="flex between gap-1">
+          <span class="kpi-name">🌡️ 水溫</span>
+          <div class="flex gap-1">
+            <span class="kpi-wave-tag">📈 波形</span>
+            <span id="kpiTempBadge" class="pill pill-ok">正常</span>
+          </div>
+        </div>
+        <div class="flex between" style="align-items:baseline;">
+          <div><span id="kpiTempVal" class="kpi-val mono">--.-</span><span class="kpi-unit mono">°C</span></div>
+          <span id="kpiTempTarget" class="kpi-target mono">26.0 ±0.5</span>
+        </div>
+        <div class="bar-track">
+          <div id="kpiTempBar" class="bar-fill" style="width:50%; background:linear-gradient(90deg,#22d3ee,#38bdf8);"></div>
+        </div>
+      </article>
+
+      <article class="kpi-card" data-wave="ph" tabindex="0">
+        <div class="flex between gap-1">
+          <span class="kpi-name">🧪 酸鹼值 pH</span>
+          <div class="flex gap-1">
+            <span class="kpi-wave-tag">📈 波形</span>
+            <span id="kpiPhBadge" class="pill pill-ok">正常</span>
+          </div>
+        </div>
+        <div class="flex between" style="align-items:baseline;">
+          <div><span id="kpiPhVal" class="kpi-val mono">-.--</span><span class="kpi-unit mono">pH</span></div>
+          <span id="kpiPhTarget" class="kpi-target mono">7.1 ±0.5</span>
+        </div>
+        <div class="ph-track">
+          <div id="kpiPhMarker" class="ph-marker" style="left:50%;"></div>
+        </div>
+      </article>
+
+      <article class="kpi-card" data-wave="tds" tabindex="0">
+        <div class="flex between gap-1">
+          <span class="kpi-name">⚡ TDS</span>
+          <div class="flex gap-1">
+            <span class="kpi-wave-tag">📈 波形</span>
+            <span id="kpiTdsBadge" class="pill pill-ok">正常</span>
+          </div>
+        </div>
+        <div class="flex between" style="align-items:baseline;">
+          <div><span id="kpiTdsVal" class="kpi-val mono">---</span><span class="kpi-unit mono">ppm</span></div>
+          <span id="kpiTdsTarget" class="kpi-target mono">≤ 140</span>
+        </div>
+        <div class="bar-track">
+          <div id="kpiTdsBar" class="bar-fill" style="width:40%; background:linear-gradient(90deg,#34d399,#fbbf24);"></div>
+        </div>
+      </article>
+
+      <article class="kpi-card" data-wave="water" tabindex="0">
+        <div class="flex between gap-1">
+          <span class="kpi-name">📏 水位</span>
+          <div class="flex gap-1">
+            <span class="kpi-wave-tag">📈 波形</span>
+            <span id="kpiWaterBadge" class="pill pill-ok">正常</span>
+          </div>
+        </div>
+        <div class="flex between" style="align-items:baseline;">
+          <div><span id="kpiWaterVal" class="kpi-val mono">--</span><span class="kpi-unit mono">%</span></div>
+          <span id="kpiWaterTarget" class="kpi-target mono">目標 80%</span>
+        </div>
+        <div class="water-track">
+          <div id="kpiWaterBar" class="bar-fill" style="width:80%; background:linear-gradient(90deg,#0ea5e9,#34d399);"></div>
+          <div class="water-mark" style="left:40%; background:var(--rose);" title="40% 防乾燒"></div>
+          <div class="water-mark" style="left:95%; background:var(--amber);" title="95% 防溢水"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 3. 四張設備狀態條 ==================== -->
+    <section class="grid-4">
+      <div id="devD6Card" class="dev-strip">
+        <div><span class="dev-label">💧 補水馬達(外)</span><span class="dev-pin mono">D6</span></div>
+        <span id="devD6State" class="pill pill-muted">待機</span>
+      </div>
+      <div id="devD7Card" class="dev-strip">
+        <div><span class="dev-label">🔄 換水馬達(內)</span><span class="dev-pin mono">D7</span></div>
+        <span id="devD7State" class="pill pill-muted">待機</span>
+      </div>
+      <div id="devD10Card" class="dev-strip">
+        <div><span class="dev-label">❄️ 降溫風扇</span><span class="dev-pin mono">D10</span></div>
+        <span id="devD10State" class="pill pill-muted">待機</span>
+      </div>
+      <div class="dev-strip disabled">
+        <div><span class="dev-label">🫧 增氧泵</span><span class="dev-pin mono">D9</span></div>
+        <span class="pill pill-muted">已停用/預留</span>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 自動／手動雙模式主控區 ==================== -->
+    <section id="autoDecisionPanel" class="card">
+      <div class="flex wrap between gap-2">
+        <div class="flex wrap gap-2">
+          <span class="pill pill-ok">🤖 自動模式</span>
+          <span style="font-weight:700; color:#f8fafc;">即時決策推理看板</span>
+          <span id="decisionTime" class="mono" style="font-size:12px; color:var(--muted);">--:--:--</span>
+        </div>
+        <div class="flex wrap gap-1" id="demoScenarioBar">
+          <button class="btn btn-sm" type="button" data-demo="idle">正常待機</button>
+          <button class="btn btn-sm" type="button" data-demo="tds">TDS過高換水</button>
+          <button class="btn btn-sm" type="button" data-demo="phlow">pH過低換水</button>
+          <button class="btn btn-sm" type="button" data-demo="refill">水位過低補水</button>
+          <button class="btn btn-sm" type="button" data-demo="fan">水溫過高開風扇</button>
+          <button class="btn btn-sm" type="button" data-demo="cooldown">冷卻保護中</button>
+        </div>
+      </div>
+
+      <div id="decisionHeadline" class="headline-box">等待感測數據...</div>
+      <div id="decisionCards" class="grid-3"></div>
+    </section>
+
+    <section id="manualControlPanel" class="card card-amber hidden">
+      <div class="flex wrap between gap-2" style="margin-bottom:12px;">
+        <div class="flex wrap gap-2">
+          <span class="pill pill-warn">🖐️ 手動模式</span>
+          <span style="font-weight:700; color:#f8fafc;">感測持續回報 · 設備直控</span>
+          <span id="manualSyncText" class="mono" style="font-size:12px; color:var(--muted);">互斥與水位互鎖生效中</span>
+        </div>
+        <label class="flex gap-1" style="font-size:12.5px; color:var(--amber); cursor:pointer;">
+          <input id="chkBenchMode" type="checkbox" />
+          <span>桌面空測模式（暫停水位互鎖）</span>
+        </label>
+      </div>
+
+      <div class="grid-4">
+        <button id="btnManD6" class="manual-btn" type="button">
+          <span>💧 補水馬達(外) D6</span>
+          <span id="btnManD6State" class="pill pill-muted">關閉</span>
+        </button>
+        <button id="btnManD7" class="manual-btn" type="button">
+          <span>🔄 換水馬達(內) D7</span>
+          <span id="btnManD7State" class="pill pill-muted">關閉</span>
+        </button>
+        <button id="btnManD10" class="manual-btn" type="button">
+          <span>❄️ 降溫風扇 D10</span>
+          <span id="btnManD10State" class="pill pill-muted">關閉</span>
+        </button>
+        <button id="btnManStopAll" class="manual-btn stop" type="button">
+          <span>🛑 全部關閉</span>
+          <span class="pill pill-danger">急停</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== AI 助手（連接 Colab Tool Use） ==================== -->
+    <section id="aiSection" class="card">
+      <div class="flex wrap between gap-2">
+        <div class="flex wrap gap-2">
+          <span style="font-weight:800; color:#f8fafc;">🤖 AI 助手</span>
+          <span class="pill pill-cyan mono">Colab · Tool Use · gpt-oss-120b</span>
+        </div>
+        <span id="aiStatus" class="pill pill-muted">未連線</span>
+      </div>
+
+      <div class="ai-grid">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="ai-row">
+            <input id="aiUrlInput" class="input mono" type="url" placeholder="https://xxxx.gradio.live" aria-label="Colab 連線網址" />
+            <button id="btnAiPing" class="btn" type="button">🔗 測試連線</button>
+          </div>
+          <div class="ai-hint">在 Colab 執行最後的啟動格，複製輸出的 gradio.live 網址貼到這裡。AI 會讀取<strong>這個畫面上的數據</strong>（讀值、魚種目標值、設備狀態、最近紀錄）來回答。</div>
+          <div class="flex wrap gap-1" id="aiChips">
+            <button class="chip" type="button" data-q="現在魚缸狀況正常嗎？需要做什麼嗎？">魚缸狀況正常嗎？</button>
+            <button class="chip" type="button" data-q="需要換水嗎？">需要換水嗎？</button>
+            <button class="chip" type="button" data-q="幫我打開降溫風扇">幫我打開降溫風扇</button>
+            <button class="chip" type="button" data-q="今天水溫變化如何？">今天水溫變化如何？</button>
+            <button class="chip" type="button" data-q="最近 pH 有沒有超標？">最近 pH 有沒有超標？</button>
+            <button class="chip" type="button" data-q="溶氧量夠嗎？">溶氧量夠嗎？</button>
+          </div>
+          <div class="ai-row">
+            <input id="aiQuestion" class="input" type="text" maxlength="300" placeholder="用自然語言提問，例如：水太熱了怎麼辦？" />
+            <button id="btnAiAsk" class="btn btn-cyan" type="button">送出</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div id="aiAnswer" class="ai-answer">連線後，在左邊輸入問題或點選範例問題。</div>
+          <div id="aiConfirm" class="ai-confirm hidden">
+            <span id="aiConfirmText" style="flex:1 1 220px; color:#fde68a; font-weight:700;"></span>
+            <button id="btnAiApply" class="btn btn-amber" type="button">✅ 套用到監控台</button>
+            <button id="btnAiCancel" class="btn btn-sm" type="button">取消</button>
+          </div>
+          <details class="trace">
+            <summary>查看 Tool Use 過程</summary>
+            <div class="trace-step"><b>1. AI 選擇的工具與參數</b><div id="aiTraceReq" class="trace-pre mono">—</div></div>
+            <div class="trace-step"><b>2. Python 工具實際回傳結果</b><div id="aiTraceRes" class="trace-pre mono">—</div></div>
+            <div class="trace-step"><b>執行狀態</b><div id="aiTraceStatus" class="trace-pre mono">—</div></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 主工作區：目標參數 + 主趨勢波形圖 ==================== -->
+    <section class="workspace-grid">
+      <!-- 左側：魚種預設與目標參數 -->
+      <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="flex between">
+          <span style="font-weight:800; color:#f8fafc;">🎯 目標參數與魚種預設</span>
+          <span class="pill pill-cyan mono">UNO v2.4</span>
+        </div>
+
+        <div class="flex wrap gap-1" id="presetBar">
+          <button class="btn btn-sm" type="button" data-preset="discus">七彩神仙魚</button>
+          <button class="btn btn-sm" type="button" data-preset="tetra">紅蓮燈草缸</button>
+          <button class="btn btn-sm" type="button" data-preset="guppy">孔雀魚</button>
+          <button class="btn btn-sm" type="button" data-preset="shrimp">水晶蝦</button>
+        </div>
+
+        <div class="target-grid">
+          <div class="field">
+            <label for="inTargetPh">目標 pH (±0.5)</label>
+            <input id="inTargetPh" class="input mono" type="number" step="0.1" min="4.0" max="10.0" />
+          </div>
+          <div class="field">
+            <label for="inTargetTds">目標 TDS 上限 (ppm)</label>
+            <input id="inTargetTds" class="input mono" type="number" step="5" min="20" max="1000" />
+          </div>
+          <div class="field">
+            <label for="inTargetTemp">目標水溫 (°C ±0.5)</label>
+            <input id="inTargetTemp" class="input mono" type="number" step="0.5" min="15" max="35" />
+          </div>
+          <div class="field">
+            <label for="inTargetWater">目標水位 (% -3%)</label>
+            <input id="inTargetWater" class="input mono" type="number" step="1" min="50" max="95" />
+          </div>
+        </div>
+
+        <div class="flex wrap gap-1" style="margin-top:auto;">
+          <span class="pill pill-muted mono">換水 15%</span>
+          <span class="pill pill-muted mono">冷卻 6h</span>
+          <span class="pill pill-muted mono">安全 40%~95%</span>
+        </div>
+      </div>
+
+      <!-- 右側：純 Canvas 主趨勢波形圖 -->
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="flex wrap between gap-2">
+          <div class="flex wrap gap-1" id="mainChartModeBar">
+            <button class="btn btn-sm btn-cyan" type="button" data-mode="all">綜合總覽</button>
+            <button class="btn btn-sm" type="button" data-mode="temp">水溫</button>
+            <button class="btn btn-sm" type="button" data-mode="ph">pH</button>
+            <button class="btn btn-sm" type="button" data-mode="tds">TDS</button>
+            <button class="btn btn-sm" type="button" data-mode="water">水位</button>
+          </div>
+          <div class="flex wrap gap-2">
+            <div id="mainSeriesChecks" class="flex wrap gap-2" style="font-size:12px;">
+              <label class="flex gap-1" style="cursor:pointer; color:var(--cyan);"><input type="checkbox" data-series="temp" checked />水溫</label>
+              <label class="flex gap-1" style="cursor:pointer; color:var(--violet);"><input type="checkbox" data-series="ph" checked />pH</label>
+              <label class="flex gap-1" style="cursor:pointer; color:var(--amber);"><input type="checkbox" data-series="tds" checked />TDS</label>
+              <label class="flex gap-1" style="cursor:pointer; color:var(--emerald);"><input type="checkbox" data-series="water" checked />水位</label>
+            </div>
+            <span id="chartCountBadge" class="pill pill-muted mono">0 筆</span>
+            <button id="btnExpandChart" class="btn btn-sm" type="button">⛶ 獨立放大</button>
+          </div>
+        </div>
+
+        <div id="chartWrapper" class="chart-box">
+          <canvas id="trendCanvas"></canvas>
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. 互動式 SVG 硬體接線圖 ==================== -->
+    <section id="wiringSection" class="card">
+      <div class="flex wrap between gap-2" style="margin-bottom:12px;">
+        <div class="flex wrap gap-2">
+          <span style="font-weight:800; color:#f8fafc;">🔌 硬體接線圖</span>
+          <span class="pill pill-warn">未來硬體規劃（示意，本專題未接實體硬體）</span>
+          <span class="pill pill-cyan mono">UNO ⇄ ESP-12 (9600 baud)</span>
+        </div>
+        <div class="flex wrap gap-1" id="wiringFilterBar">
+          <button class="btn btn-sm btn-cyan" type="button" data-wfilter="all">全部</button>
+          <button class="btn btn-sm" type="button" data-wfilter="sensors">感測器</button>
+          <button class="btn btn-sm" type="button" data-wfilter="uart">雙板通訊</button>
+          <button class="btn btn-sm" type="button" data-wfilter="relays">繼電器與電源</button>
+        </div>
+      </div>
+
+      <div class="wiring-svg-wrap">
+        <svg class="wiring-svg" viewBox="0 0 1060 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AquaGuard 硬體接線圖">
+          <defs>
+            <filter id="svgGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- 背景分區框 -->
+          <rect x="12" y="12" width="236" height="446" rx="12" fill="#0d1628" stroke="rgba(56,189,248,0.22)" />
+          <text x="26" y="34" fill="#38bdf8" font-size="12" font-weight="700">感測器輸入 (Sensors)</text>
+
+          <rect x="266" y="12" width="440" height="446" rx="12" fill="#0d1628" stroke="rgba(56,189,248,0.22)" />
+          <text x="280" y="34" fill="#38bdf8" font-size="12" font-weight="700">核心控制器與 UART 雙板通訊</text>
+
+          <rect x="724" y="12" width="324" height="446" rx="12" fill="#0d1628" stroke="rgba(56,189,248,0.22)" />
+          <text x="738" y="34" fill="#38bdf8" font-size="12" font-weight="700">繼電器、執行器與獨立電源</text>
+
+          <!-- 核心主板：Arduino UNO -->
+          <g id="board-uno">
+            <rect x="292" y="58" width="180" height="378" rx="12" fill="#13223b" stroke="#38bdf8" stroke-width="2" />
+            <text x="382" y="84" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="800">Arduino UNO</text>
+            <text x="382" y="102" text-anchor="middle" fill="#94a3b8" font-size="11">主控 v2.4 (5V)</text>
+
+            <!-- 左側接腳標記 -->
+            <text x="304" y="136" fill="#fbbf24" font-size="11" font-family="monospace">A0</text>
+            <text x="304" y="198" fill="#a78bfa" font-size="11" font-family="monospace">A1</text>
+            <text x="304" y="266" fill="#22d3ee" font-size="11" font-family="monospace">D2</text>
+            <text x="304" y="344" fill="#34d399" font-size="11" font-family="monospace">D3</text>
+            <text x="304" y="370" fill="#34d399" font-size="11" font-family="monospace">D4</text>
+            <text x="304" y="410" fill="#94a3b8" font-size="11" font-family="monospace">5V / GND</text>
+
+            <!-- 右側接腳標記 -->
+            <text x="460" y="136" text-anchor="end" fill="#f59e0b" font-size="11" font-family="monospace">D12(TX)</text>
+            <text x="460" y="172" text-anchor="end" fill="#94a3b8" font-size="11" font-family="monospace">D11(RX)</text>
+            <text x="460" y="206" text-anchor="end" fill="#cbd5e1" font-size="11" font-family="monospace">GND</text>
+            <text x="460" y="254" text-anchor="end" fill="#fb7185" font-size="11" font-family="monospace">D5</text>
+            <text x="460" y="302" text-anchor="end" fill="#38bdf8" font-size="11" font-family="monospace">D6</text>
+            <text x="460" y="348" text-anchor="end" fill="#22d3ee" font-size="11" font-family="monospace">D7</text>
+            <text x="460" y="388" text-anchor="end" fill="#34d399" font-size="11" font-family="monospace">D10</text>
+            <text x="460" y="420" text-anchor="end" fill="#64748b" font-size="11" font-family="monospace">D9</text>
+          </g>
+
+          <!-- ===== 群組 1：感測器 ===== -->
+          <g id="wg-sensors" class="wg-show">
+            <!-- TDS A0 -->
+            <rect x="28" y="96" width="194" height="54" rx="10" fill="#101828" stroke="#fbbf24" stroke-width="1.5" />
+            <text x="40" y="118" fill="#fde68a" font-size="13" font-weight="700">⚡ TDS 感測器</text>
+            <text x="40" y="136" fill="#94a3b8" font-size="11" font-family="monospace">AO → A0 (溫度補償)</text>
+            <path d="M 222 132 L 292 132" stroke="#fbbf24" stroke-width="2.2" fill="none" />
+
+            <!-- pH A1 -->
+            <rect x="28" y="164" width="194" height="58" rx="10" fill="#101828" stroke="#a78bfa" stroke-width="1.5" />
+            <text x="40" y="186" fill="#ddd6fe" font-size="13" font-weight="700">🧪 pH 感測模組</text>
+            <text x="40" y="204" fill="#94a3b8" font-size="11" font-family="monospace">Po → A1 (3.003/4.196V)</text>
+            <path d="M 222 194 L 292 194" stroke="#a78bfa" stroke-width="2.2" fill="none" />
+
+            <!-- DS18B20 D2 + 4.7kΩ -->
+            <rect x="28" y="236" width="194" height="66" rx="10" fill="#101828" stroke="#22d3ee" stroke-width="1.5" />
+            <text x="40" y="258" fill="#a5f3fc" font-size="13" font-weight="700">🌡️ DS18B20 水溫</text>
+            <text x="40" y="276" fill="#94a3b8" font-size="11" font-family="monospace">DQ → D2 (+4.7kΩ 上拉5V)</text>
+            <path d="M 222 262 L 292 262" stroke="#22d3ee" stroke-width="2.2" fill="none" />
+            <rect x="236" y="232" width="42" height="16" rx="4" fill="#1e293b" stroke="#22d3ee" stroke-width="1.2" />
+            <text x="257" y="244" text-anchor="middle" fill="#a5f3fc" font-size="9.5" font-family="monospace">4.7kΩ</text>
+            <path d="M 257 248 L 257 262" stroke="#22d3ee" stroke-width="1.5" fill="none" />
+
+            <!-- HC-SR04 D3/D4 -->
+            <rect x="28" y="320" width="194" height="72" rx="10" fill="#101828" stroke="#34d399" stroke-width="1.5" />
+            <text x="40" y="344" fill="#a7f3d0" font-size="13" font-weight="700">📏 HC-SR04 超音波</text>
+            <text x="40" y="363" fill="#94a3b8" font-size="11" font-family="monospace">Trig → D3 / Echo → D4</text>
+            <text x="40" y="379" fill="#64748b" font-size="10.5" font-family="monospace">EEPROM 兩點校正</text>
+            <path d="M 222 340 L 292 340" stroke="#34d399" stroke-width="2.2" fill="none" />
+            <path d="M 222 366 L 292 366" stroke="#10b981" stroke-width="2.2" fill="none" />
+
+            <!-- 共電標註 -->
+            <rect x="28" y="406" width="194" height="32" rx="8" fill="#111c30" stroke="rgba(148,163,184,0.35)" />
+            <text x="125" y="426" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">感測器共用 UNO 5V / GND</text>
+            <path d="M 222 414 L 292 414" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" fill="none" />
+          </g>
+
+          <!-- ===== 群組 2：雙板通訊 (UNO <-> ESP-12) ===== -->
+          <g id="wg-uart" class="wg-show">
+            <rect x="546" y="76" width="144" height="162" rx="12" fill="#13223b" stroke="#22d3ee" stroke-width="2" />
+            <text x="618" y="102" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="800">ESP-12</text>
+            <text x="618" y="118" text-anchor="middle" fill="#67e8f9" font-size="10.5">NodeMCU (3.3V)</text>
+            <text x="556" y="136" fill="#f59e0b" font-size="11" font-family="monospace">D5(RX)</text>
+            <text x="556" y="172" fill="#94a3b8" font-size="11" font-family="monospace">D6(TX)</text>
+            <text x="556" y="206" fill="#cbd5e1" font-size="11" font-family="monospace">GND</text>
+            <text x="618" y="228" text-anchor="middle" fill="#34d399" font-size="10.5" font-family="monospace">9600 baud</text>
+
+            <!-- D12 -> 1kΩ -> D5 -->
+            <path d="M 472 132 L 490 132 M 528 132 L 546 132" stroke="#f59e0b" stroke-width="2.4" fill="none" />
+            <rect x="490" y="122" width="38" height="20" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" />
+            <text x="509" y="136" text-anchor="middle" fill="#fde68a" font-size="10" font-family="monospace">1kΩ</text>
+
+            <!-- D6 -> D11 -->
+            <path d="M 546 168 L 472 168" stroke="#94a3b8" stroke-width="2.2" fill="none" />
+
+            <!-- GND 共地 -->
+            <path d="M 472 202 L 546 202" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="5 3" fill="none" />
+          </g>
+
+          <!-- ===== 群組 3：繼電器與電源 ===== -->
+          <g id="wg-relays" class="wg-show">
+            <!-- D5 蜂鳴器 -->
+            <path id="wire-d5" d="M 472 250 L 742 250" stroke="#fb7185" stroke-width="2.2" fill="none" />
+            <g id="node-d5">
+              <rect x="742" y="232" width="144" height="36" rx="9" fill="#101828" stroke="#fb7185" stroke-width="1.6" />
+              <text x="814" y="254" text-anchor="middle" fill="#fecdd3" font-size="12.5" font-weight="700">🔔 D5 蜂鳴器</text>
+            </g>
+
+            <!-- D6 補水馬達 -->
+            <path id="wire-d6" d="M 472 298 L 742 298" stroke="#38bdf8" stroke-width="2.5" fill="none" />
+            <g id="node-d6">
+              <rect x="742" y="280" width="144" height="38" rx="9" fill="#101828" stroke="#38bdf8" stroke-width="1.6" />
+              <text x="814" y="303" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">💧 D6 補水馬達</text>
+            </g>
+
+            <!-- D7 換水馬達 -->
+            <path id="wire-d7" d="M 472 344 L 742 344" stroke="#22d3ee" stroke-width="2.5" fill="none" />
+            <g id="node-d7">
+              <rect x="742" y="326" width="144" height="38" rx="9" fill="#101828" stroke="#22d3ee" stroke-width="1.6" />
+              <text x="814" y="349" text-anchor="middle" fill="#cffafe" font-size="12.5" font-weight="700">🔄 D7 換水馬達</text>
+            </g>
+
+            <!-- D10 降溫風扇 -->
+            <path id="wire-d10" d="M 472 384 L 742 384" stroke="#34d399" stroke-width="2.5" fill="none" />
+            <g id="node-d10">
+              <rect x="742" y="368" width="144" height="36" rx="9" fill="#101828" stroke="#34d399" stroke-width="1.6" />
+              <text x="814" y="390" text-anchor="middle" fill="#d1fae5" font-size="12.5" font-weight="700">❄️ D10 降溫風扇</text>
+            </g>
+
+            <!-- D9 增氧泵（預留虛線） -->
+            <path d="M 472 416 L 742 416" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4" fill="none" />
+            <rect x="742" y="408" width="144" height="32" rx="8" fill="#0f172a" stroke="#64748b" stroke-dasharray="5 4" />
+            <text x="814" y="428" text-anchor="middle" fill="#94a3b8" font-size="11.5">🫧 D9 增氧泵 (預留)</text>
+
+            <!-- 獨立電源模組 -->
+            <rect x="914" y="280" width="120" height="124" rx="10" fill="#182338" stroke="#fbbf24" stroke-width="1.8" />
+            <text x="974" y="310" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="800">⚡ 獨立電源</text>
+            <text x="974" y="330" text-anchor="middle" fill="#cbd5e1" font-size="11">繼電器驅動</text>
+            <text x="974" y="348" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace">12V / 5V 隔離</text>
+            <text x="974" y="374" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-family="monospace">D6·D7·D10</text>
+            <path d="M 886 299 L 914 299 M 886 345 L 914 345 M 886 386 L 914 386" stroke="#fbbf24" stroke-width="2" fill="none" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- 精簡腳位速查表 -->
+      <div class="pin-table-wrap">
+        <table class="pin-table mono">
+          <thead>
+            <tr>
+              <th>裝置 / 模組</th>
+              <th>UNO 腳位</th>
+              <th>對接端 / 元件</th>
+              <th>規格備註</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>TDS 感測器</td><td>A0</td><td>AO</td><td>水溫補償 + 20 點去極值平均</td></tr>
+            <tr><td>pH 訊號模組</td><td>A1</td><td>Po</td><td>兩點校正 3.003V(pH7) / 4.196V(pH4)</td></tr>
+            <tr><td>DS18B20 水溫</td><td>D2</td><td>DQ + 4.7kΩ 上拉 5V</td><td>OneWire 非阻塞讀取</td></tr>
+            <tr><td>HC-SR04 超音波</td><td>D3 / D4</td><td>Trig / Echo</td><td>5 點中位數 + EEPROM 校正</td></tr>
+            <tr><td>ESP-12 (NodeMCU)</td><td>D12(TX) / D11(RX) / GND</td><td>經 1kΩ→D5 / D6→D11 / 共地</td><td>SoftwareSerial 9600 baud</td></tr>
+            <tr><td>有源蜂鳴器</td><td>D5</td><td>I/O</td><td>分級警報 / 更新短嗶兩聲</td></tr>
+            <tr><td>補水 / 換水 / 風扇</td><td>D6 / D7 / D10</td><td>繼電器 + 獨立電源</td><td>D6·D7 互斥 / 40%~95% 互鎖</td></tr>
+            <tr><td>增氧泵 (預留)</td><td>D9</td><td>繼電器 CH4</td><td>程式註解停用</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 6. 獨立單一數值波形視窗 (Modal) ==================== -->
+  <div id="waveModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="flex wrap between gap-2">
+        <div class="flex wrap gap-1" id="waveMetricBar">
+          <button class="btn btn-sm btn-cyan" type="button" data-metric="temp">🌡️ 水溫</button>
+          <button class="btn btn-sm" type="button" data-metric="ph">🧪 pH</button>
+          <button class="btn btn-sm" type="button" data-metric="tds">⚡ TDS</button>
+          <button class="btn btn-sm" type="button" data-metric="water">📏 水位</button>
+        </div>
+        <div class="flex wrap gap-1">
+          <div class="flex gap-1" id="waveRangeBar">
+            <button class="btn btn-sm btn-cyan" type="button" data-range="20">近 20 筆</button>
+            <button class="btn btn-sm" type="button" data-range="50">近 50 筆</button>
+            <button class="btn btn-sm" type="button" data-range="0">全部</button>
+          </div>
+          <button id="btnExportWavePng" class="btn btn-sm" type="button">📷 匯出 PNG</button>
+          <button id="btnCloseWave" class="btn btn-sm" type="button">✕</button>
+        </div>
+      </div>
+
+      <div class="wave-stats-grid mono">
+        <div class="wave-stat-box"><span class="wave-stat-label">即時</span><span id="waveStatCur" class="wave-stat-val">--</span></div>
+        <div class="wave-stat-box"><span class="wave-stat-label">目標</span><span id="waveStatTarget" class="wave-stat-val" style="color:var(--sky);">--</span></div>
+        <div class="wave-stat-box"><span class="wave-stat-label">最高</span><span id="waveStatMax" class="wave-stat-val" style="color:var(--amber);">--</span></div>
+        <div class="wave-stat-box"><span class="wave-stat-label">最低</span><span id="waveStatMin" class="wave-stat-val" style="color:var(--cyan);">--</span></div>
+        <div class="wave-stat-box"><span class="wave-stat-label">平均</span><span id="waveStatAvg" class="wave-stat-val" style="color:var(--emerald);">--</span></div>
+      </div>
+
+      <div id="waveCanvasWrap" class="wave-canvas-box">
+        <canvas id="waveCanvas"></canvas>
+        <div id="waveTooltip" class="chart-tooltip hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. 常數與狀態定義（嚴格對齊 UNO v2.4）
+      // =========================================================================
+      var STORAGE_KEY = "aquaguard_dashboard_v4_cfg";
+
+      var UNO_CFG = {
+        MIN_SAFE_WATER: 40,
+        MAX_SAFE_WATER: 95,
+        DRAIN_START_MIN: 45,
+        LEVEL_BAND: 3.0,
+        TEMP_BAND: 0.5,
+        PH_BAND: 0.5,
+        TDS_BAND: 5,
+        DRAIN_RATIO: 0.15
+      };
+
+      var FISH_PRESETS = {
+        discus: { name: "七彩神仙魚", ph: 6.5, tds: 100, temp: 28.0, water: 80 },
+        tetra:  { name: "紅蓮燈草缸", ph: 6.8, tds: 140, temp: 25.0, water: 80 },
+        guppy:  { name: "孔雀魚",     ph: 7.4, tds: 220, temp: 25.0, water: 80 },
+        shrimp: { name: "水晶蝦",     ph: 6.4, tds: 120, temp: 23.0, water: 80 }
+      };
+
+      var METRIC_DEFS = [
+        { key: "temp",  label: "水溫", unit: "°C",  color: "#22d3ee", rgb: "34,211,238",  min: 15, max: 35,  digits: 1 },
+        { key: "ph",    label: "pH",   unit: "",    color: "#a78bfa", rgb: "167,139,250", min: 4,  max: 10,  digits: 2 },
+        { key: "tds",   label: "TDS",  unit: "ppm", color: "#fbbf24", rgb: "251,191,36",  min: 0,  max: 350, digits: 0 },
+        { key: "water", label: "水位", unit: "%",   color: "#34d399", rgb: "52,211,153",  min: 0,  max: 100, digits: 0 }
+      ];
+
+      var state = {
+        mode: "auto", // "auto" | "manual"
+        simStream: false,
+        simTimer: null,
+        benchMode: false,
+        ai: { url: "", status: "idle", busy: false, pending: null }, // status: idle | ok | busy | err
+        fishName: "預設",
+        targets: { ph: 7.1, tds: 140, temp: 26.0, water: 80 },
+        sensor: { temp: 25.8, ph: 7.05, tds: 112, water: 80, time: "--:--:--" },
+        manual: { p1: false, p2: false, fan: false },
+        autoFlags: {
+          needRefill: false,
+          phHigh: false,
+          phLow: false,
+          tdsHigh: false,
+          needFan: false,
+          wc: 0,
+          inCooldown: false,
+          drainTimeout: false,
+          fillTimeout: false,
+          tempFault: false,
+          phFault: false,
+          levelFault: false,
+          stuckAlerts: []
+        },
+        devices: { p1: false, p2: false, fan: false },
+        alerts: [],
+        chartMode: "all",
+        chartSeries: { temp: true, ph: true, tds: true, water: true },
+        hoverIndex: -1,
+        waveModal: { open: false, metric: "temp", range: 20, hoverIndex: -1 },
+        wiringFilter: "all",
+        history: [],
+        lastSyncTime: "--:--:--"
+      };
+
+      // =========================================================================
+      // 2. 安全 DOM 工具與 Toast
+      // =========================================================================
+      function $(id) { return document.getElementById(id); }
+
+      function clearEl(el) {
+        while (el && el.firstChild) { el.removeChild(el.firstChild); }
+      }
+
+      function makeEl(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function formatTimeNow() {
+        var d = new Date();
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+      }
+
+      function showToast(msg, type) {
+        var wrap = $("toastWrap");
+        if (!wrap) return;
+        var item = makeEl("div", "toast " + (type || ""), msg);
+        wrap.appendChild(item);
+        setTimeout(function () {
+          if (item.parentNode) item.parentNode.removeChild(item);
+        }, 3200);
+      }
+
+      function getMetricDef(key) {
+        for (var i = 0; i < METRIC_DEFS.length; i++) {
+          if (METRIC_DEFS[i].key === key) return METRIC_DEFS[i];
+        }
+        return METRIC_DEFS[0];
+      }
+
+      // =========================================================================
+      // 3. 儲存與讀取設定
+      // =========================================================================
+      function loadConfig() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed.aiUrl) state.ai.url = String(parsed.aiUrl);
+          if (parsed.fishName) state.fishName = String(parsed.fishName);
+          if (parsed.targets) {
+            state.targets.ph = Number(parsed.targets.ph) || 7.1;
+            state.targets.tds = Number(parsed.targets.tds) || 140;
+            state.targets.temp = Number(parsed.targets.temp) || 26.0;
+            state.targets.water = Number(parsed.targets.water) || 80;
+          }
+        } catch (err) {
+          // 忽略本地儲存限制
+        }
+      }
+
+      function saveConfig() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            aiUrl: state.ai.url,
+            fishName: state.fishName,
+            targets: state.targets
+          }));
+        } catch (err) {
+          // 忽略本地儲存限制
+        }
+      }
+
+      // =========================================================================
+      // 4. UNO v2.4 核心自動決策與手動互鎖引擎
+      // =========================================================================
+      function evaluateControlEngine() {
+        var s = state.sensor;
+        var t = state.targets;
+        var af = state.autoFlags;
+
+        var tempNum = Number(s.temp);
+        var phNum = Number(s.ph);
+        var tdsNum = Number(s.tds);
+        var waterNum = Number(s.water);
+
+        af.tempFault = isNaN(tempNum) || tempNum < 0 || tempNum > 50;
+        af.phFault = isNaN(phNum) || phNum < 0 || phNum > 14;
+        af.levelFault = isNaN(waterNum) || waterNum < 0 || waterNum > 100;
+
+        // 1. 遲滯判斷（嚴格對齊 UNO v2.4）
+        if (!af.levelFault) {
+          if (waterNum < t.water - UNO_CFG.LEVEL_BAND) af.needRefill = true;
+          else if (waterNum >= t.water) af.needRefill = false;
+        } else {
+          af.needRefill = false;
+        }
+
+        if (!af.phFault) {
+          if (phNum > t.ph + UNO_CFG.PH_BAND) af.phHigh = true;
+          else if (phNum <= t.ph + UNO_CFG.PH_BAND - 0.2) af.phHigh = false;
+          if (phNum < t.ph - UNO_CFG.PH_BAND) af.phLow = true;
+          else if (phNum >= t.ph - UNO_CFG.PH_BAND + 0.2) af.phLow = false;
+        } else {
+          af.phHigh = false;
+          af.phLow = false;
+        }
+
+        if (!isNaN(tdsNum)) {
+          if (tdsNum > t.tds) af.tdsHigh = true;
+          else if (tdsNum <= t.tds - UNO_CFG.TDS_BAND) af.tdsHigh = false;
+        }
+
+        if (!af.tempFault) {
+          if (tempNum >= t.temp + UNO_CFG.TEMP_BAND) af.needFan = true;
+          else if (tempNum <= t.temp - UNO_CFG.TEMP_BAND) af.needFan = false;
+        } else {
+          af.needFan = false;
+        }
+
+        // 2. 依模式仲裁執行器
+        if (state.mode === "manual") {
+          af.wc = 0;
+          var allowP1 = state.manual.p1 && !state.manual.p2;
+          var allowP2 = state.manual.p2 && !state.manual.p1;
+          if (!state.benchMode && !af.levelFault) {
+            if (waterNum >= UNO_CFG.MAX_SAFE_WATER) allowP1 = false;
+            if (waterNum <= UNO_CFG.MIN_SAFE_WATER) allowP2 = false;
+          }
+          state.devices.p1 = allowP1;
+          state.devices.p2 = allowP2;
+          state.devices.fan = state.manual.fan;
+        } else {
+          // 自動模式
+          var locked = af.levelFault || af.drainTimeout || af.fillTimeout;
+          var wantChange = af.tdsHigh || af.phHigh || af.phLow;
+
+          if (locked) {
+            af.wc = 0;
+            state.devices.p1 = false;
+            state.devices.p2 = false;
+          } else if (wantChange && !af.inCooldown && waterNum > UNO_CFG.DRAIN_START_MIN) {
+            af.wc = 1;
+            state.devices.p1 = false;
+            state.devices.p2 = true;
+          } else if (af.wc === 2) {
+            if (waterNum >= t.water) {
+              af.wc = 0;
+              state.devices.p1 = false;
+              state.devices.p2 = false;
+            } else {
+              state.devices.p1 = true;
+              state.devices.p2 = false;
+            }
+          } else if (af.needRefill) {
+            af.wc = 0;
+            state.devices.p1 = true;
+            state.devices.p2 = false;
+          } else {
+            af.wc = 0;
+            state.devices.p1 = false;
+            state.devices.p2 = false;
+          }
+          state.devices.fan = af.needFan;
+        }
+
+        // 3. 組合警報標籤
+        var alerts = [];
+        if (state.mode === "manual") alerts.push("MANUAL_MODE");
+        if (af.needFan) alerts.push("TEMP_HIGH");
+        if (af.tempFault) alerts.push("TEMP_SENSOR");
+        if (!af.levelFault && waterNum < UNO_CFG.MIN_SAFE_WATER) alerts.push("LEVEL_LOW");
+        if (af.levelFault) alerts.push("LEVEL_SENSOR");
+        if (af.phHigh) alerts.push("PH_HIGH");
+        if (af.phLow) alerts.push("PH_LOW");
+        if (af.phFault) alerts.push("PH_SENSOR");
+        if (af.tdsHigh) alerts.push("TDS_HIGH");
+        if (af.inCooldown && (af.tdsHigh || af.phHigh || af.phLow)) alerts.push("WC_COOLDOWN");
+        if (af.drainTimeout) alerts.push("DRAIN_TIMEOUT");
+        if (af.fillTimeout) alerts.push("FILL_TIMEOUT");
+        for (var i = 0; i < af.stuckAlerts.length; i++) alerts.push(af.stuckAlerts[i]);
+        state.alerts = alerts;
+      }
+
+      function buildAutoDecisionModel() {
+        var s = state.sensor;
+        var t = state.targets;
+        var af = state.autoFlags;
+        var water = Number(s.water);
+        var temp = Number(s.temp);
+        var ph = Number(s.ph);
+        var tds = Number(s.tds);
+
+        var wcTriggers = [];
+        if (af.tdsHigh) wcTriggers.push("TDS 過高 (" + tds + " > " + t.tds + " ppm)");
+        if (af.phHigh) wcTriggers.push("pH 過高 (" + ph.toFixed(2) + " > " + (t.ph + UNO_CFG.PH_BAND).toFixed(1) + ")");
+        if (af.phLow) wcTriggers.push("pH 過低 (" + ph.toFixed(2) + " < " + (t.ph - UNO_CFG.PH_BAND).toFixed(1) + ")");
+
+        var waterCard = { cls: "", title: "💧 水位與換／補水：待機", text: "" };
+        var headline = "";
+        var headlineCls = "";
+
+        if (af.levelFault) {
+          waterCard = {
+            cls: "is-danger",
+            title: "🚨 水位與換／補水：感測異常保護",
+            text: "因為超音波水位讀值異常 (LEVEL_SENSOR)，所以強制關閉 D6 補水與 D7 換水。"
+          };
+          headline = waterCard.text;
+          headlineCls = "is-danger";
+        } else if (af.drainTimeout || af.fillTimeout) {
+          var kind = af.drainTimeout ? "抽水" : "補水";
+          waterCard = {
+            cls: "is-danger",
+            title: "🚨 水位與換／補水：逾時安全鎖定",
+            text: "因為" + kind + "超過 5 分鐘仍未達標，所以強制斷電並鎖定馬達 30 分鐘。"
+          };
+          headline = waterCard.text;
+          headlineCls = "is-danger";
+        } else if (af.wc === 1 || state.devices.p2) {
+          var stopLv = Math.max(UNO_CFG.MIN_SAFE_WATER, Math.round(water * (1 - UNO_CFG.DRAIN_RATIO)));
+          waterCard = {
+            cls: "is-active",
+            title: "🔄 執行中：啟動換水馬達 (D7 抽水)",
+            text: "因為 " + (wcTriggers.length ? wcTriggers.join(" 且 ") : "水質觸發換水") +
+              "，且目前水位 " + Math.round(water) + "% > " + UNO_CFG.DRAIN_START_MIN +
+              "% 並已過冷卻期，所以啟動 D7 抽換 15%（停止水位 " + stopLv + "%，鎖閉 D6）。"
+          };
+          headline = waterCard.text;
+          headlineCls = "is-active";
+        } else if (af.wc === 2) {
+          waterCard = {
+            cls: "is-active",
+            title: "💧 執行中：換水交棒補水 (D6 加水)",
+            text: "因為 15% 抽水已完成，且目前水位 " + Math.round(water) + "% < 目標 " + t.water +
+              "%，所以關閉 D7 並交棒啟動 D6 補水回原位。"
+          };
+          headline = waterCard.text;
+          headlineCls = "is-active";
+        } else if (state.devices.p1) {
+          var lowLine = t.water - UNO_CFG.LEVEL_BAND;
+          var whyFill = water < lowLine
+            ? "水位過低 (" + Math.round(water) + "% < 啟動下限 " + lowLine + "%)"
+            : "水位 " + Math.round(water) + "% 尚未補滿至目標 " + t.water + "%（遲滯補水中）";
+          waterCard = {
+            cls: "is-active",
+            title: "💧 執行中：啟動補水馬達 (D6 加水)",
+            text: "因為" + whyFill + "，且無進行中的抽水程序，所以啟動 D6 加水至 " + t.water + "%。"
+          };
+          headline = waterCard.text;
+          headlineCls = "is-active";
+        } else if (wcTriggers.length > 0) {
+          if (water <= UNO_CFG.DRAIN_START_MIN) {
+            waterCard = {
+              cls: "is-warn",
+              title: "⚠️ 換水暫緩：安全水位不足",
+              text: "雖然 " + wcTriggers.join(" 且 ") + "，但因水位 " + Math.round(water) +
+                "% ≤ " + UNO_CFG.DRAIN_START_MIN + "%，為防抽乾所以暫不啟動 D7。"
+            };
+          } else {
+            waterCard = {
+              cls: "is-warn",
+              title: "⏳ 換水暫緩：6 小時冷卻保護中",
+              text: "雖然 " + wcTriggers.join(" 且 ") + "，但因距離上次換水未滿 6 小時，為避免驚擾魚隻所以暫緩啟動 D7。"
+            };
+          }
+          headline = waterCard.text;
+          headlineCls = "is-warn";
+        } else {
+          waterCard = {
+            cls: "",
+            title: "✅ 水位與水質：全數達標（待機）",
+            text: "水位 " + Math.round(water) + "%、TDS " + tds + " ppm、pH " +
+              (af.phFault ? "ERR" : ph.toFixed(2)) + " 均位於遲滯安全區間，D6/D7 維持待機。"
+          };
+        }
+
+        // 溫度與風扇卡
+        var fanCard = { cls: "", title: "❄️ 溫度與散熱風扇：待機", text: "" };
+        var tHigh = (t.temp + UNO_CFG.TEMP_BAND).toFixed(1);
+        var tLow = (t.temp - UNO_CFG.TEMP_BAND).toFixed(1);
+
+        if (af.tempFault) {
+          fanCard = {
+            cls: "is-danger",
+            title: "🚨 溫度控制：感測器異常",
+            text: "因為 DS18B20 讀值異常 (TEMP_SENSOR)，所以暫停 D10 降溫風扇自動控制。"
+          };
+          if (!headline) { headline = fanCard.text; headlineCls = "is-danger"; }
+        } else if (state.devices.fan) {
+          var whyTemp = temp >= t.temp + UNO_CFG.TEMP_BAND
+            ? "水溫過高 (" + temp.toFixed(1) + "°C ≥ 啟動線 " + tHigh + "°C)"
+            : "水溫 " + temp.toFixed(1) + "°C 尚未降至停止線 " + tLow + "°C（遲滯散熱中）";
+          fanCard = {
+            cls: "is-active",
+            title: "❄️ 執行中：啟動降溫風扇 (D10)",
+            text: "因為" + whyTemp + "，所以開啟 D10 散熱至 " + tLow + "°C 停止。"
+          };
+          if (!headline) { headline = fanCard.text; headlineCls = "is-active"; }
+        } else {
+          fanCard = {
+            cls: "",
+            title: "✅ 溫度控制：正常（風扇待機）",
+            text: "目前水溫 " + temp.toFixed(1) + "°C < 啟動線 " + tHigh + "°C，D10 維持待機。"
+          };
+        }
+
+        // 安全與健康監測卡
+        var extra = state.alerts.filter(function (a) {
+          return ["PH_SENSOR", "LEVEL_LOW", "TEMP_STUCK", "PH_STUCK", "TDS_STUCK", "PUMP1_WEAK", "OFFLINE"].indexOf(a) !== -1;
+        });
+        var safetyCard = {
+          cls: extra.length ? "is-warn" : "",
+          title: extra.length ? "🛡️ 安全監測：偵測到警示" : "🛡️ 安全監測：全部正常",
+          text: extra.length
+            ? "觸發警示：" + extra.join("、") + "，蜂鳴器 D5 已啟動提醒。"
+            : "感測無卡死、水位高於 40% 安全下限，雙馬達互斥與逾時保護正常待命。"
+        };
+
+        if (!headline) {
+          headline = "所有水質與水位皆於遲滯安全區間內（水溫 " +
+            (af.tempFault ? "ERR" : temp.toFixed(1) + "°C") + "、pH " +
+            (af.phFault ? "ERR" : ph.toFixed(2)) + "、TDS " + tds + " ppm、水位 " +
+            (af.levelFault ? "ERR" : Math.round(water) + "%") + "），系統維持待命 (IDLE)。";
+        }
+
+        return {
+          headline: headline,
+          headlineCls: headlineCls,
+          cards: [waterCard, fanCard, safetyCard]
+        };
+      }
+
+      // =========================================================================
+      // 5. 介面渲染函式（全採安全 DOM 操作）
+      // =========================================================================
+      function setPill(el, cls, text) {
+        if (!el) return;
+        el.className = "pill " + cls;
+        el.textContent = text;
+      }
+
+      function renderTopStatus() {
+        var badgeSync = $("badgeSync");
+        if (badgeSync) {
+          clearEl(badgeSync);
+          badgeSync.className = "pill " + (state.simStream ? "pill-ok" : "pill-muted");
+          badgeSync.appendChild(makeEl("span", "dot" + (state.simStream ? " dot-pulse" : "")));
+          badgeSync.appendChild(makeEl("span", "", state.simStream
+            ? "模擬串流中 (" + state.lastSyncTime + ")" : "模擬串流：關"));
+        }
+
+        var aiText = { idle: "🤖 AI：未連線", ok: "🤖 AI：已連線", busy: "🤖 AI：思考中…", err: "🤖 AI：連線失敗" };
+        var aiCls = { idle: "pill-muted", ok: "pill-ok", busy: "pill-warn", err: "pill-danger" };
+        setPill($("badgeGas"), aiCls[state.ai.status], aiText[state.ai.status]);
+        setPill($("aiStatus"), aiCls[state.ai.status], aiText[state.ai.status].replace("🤖 AI：", ""));
+
+        var sysEl = $("badgeSysState");
+        if (state.mode === "manual") {
+          setPill(sysEl, "pill-warn", "手動接管 (MANUAL)");
+        } else if (state.autoFlags.wc === 1) {
+          setPill(sysEl, "pill-cyan", "換水抽水中 (WC_1)");
+        } else if (state.autoFlags.wc === 2) {
+          setPill(sysEl, "pill-cyan", "換水補水中 (WC_2)");
+        } else if (state.devices.p1) {
+          setPill(sysEl, "pill-ok", "自動補水中");
+        } else if (state.devices.fan) {
+          setPill(sysEl, "pill-ok", "散熱降溫中");
+        } else {
+          setPill(sysEl, "pill-muted", "待命 (IDLE)");
+        }
+
+        var btnMode = $("btnModeToggle");
+        if (btnMode) {
+          btnMode.className = "btn " + (state.mode === "manual" ? "btn-amber" : "btn-cyan");
+          btnMode.textContent = state.mode === "manual" ? "🖐️ 控制模式：手動" : "🤖 控制模式：自動";
+        }
+
+        var btnSim = $("btnSimStream");
+        if (btnSim) {
+          btnSim.className = "btn " + (state.simStream ? "btn-amber" : "");
+          btnSim.textContent = state.simStream ? "📡 模擬串流：開" : "📡 模擬串流：關";
+        }
+      }
+
+      function renderKpiCards() {
+        var s = state.sensor;
+        var t = state.targets;
+        var af = state.autoFlags;
+
+        // 水溫
+        var tempNum = Number(s.temp);
+        $("kpiTempVal").textContent = af.tempFault ? "ERR" : tempNum.toFixed(1);
+        $("kpiTempTarget").textContent = t.temp.toFixed(1) + " ±" + UNO_CFG.TEMP_BAND;
+        var tempPct = af.tempFault ? 0 : Math.max(0, Math.min(100, ((tempNum - 15) / 20) * 100));
+        $("kpiTempBar").style.width = tempPct + "%";
+        if (af.tempFault) setPill($("kpiTempBadge"), "pill-danger", "異常");
+        else if (af.needFan) setPill($("kpiTempBadge"), "pill-warn", "偏高");
+        else setPill($("kpiTempBadge"), "pill-ok", "正常");
+
+        // pH
+        var phNum = Number(s.ph);
+        $("kpiPhVal").textContent = af.phFault ? "ERR" : phNum.toFixed(2);
+        $("kpiPhTarget").textContent = t.ph.toFixed(1) + " ±" + UNO_CFG.PH_BAND;
+        var phPct = af.phFault ? 50 : Math.max(2, Math.min(98, ((phNum - 4) / 6) * 100));
+        $("kpiPhMarker").style.left = phPct + "%";
+        if (af.phFault) setPill($("kpiPhBadge"), "pill-danger", "異常");
+        else if (af.phHigh) setPill($("kpiPhBadge"), "pill-warn", "過高");
+        else if (af.phLow) setPill($("kpiPhBadge"), "pill-warn", "過低");
+        else setPill($("kpiPhBadge"), "pill-ok", "正常");
+
+        // TDS
+        var tdsNum = Number(s.tds);
+        $("kpiTdsVal").textContent = isNaN(tdsNum) ? "ERR" : String(Math.round(tdsNum));
+        $("kpiTdsTarget").textContent = "≤ " + t.tds;
+        var tdsPct = isNaN(tdsNum) ? 0 : Math.max(0, Math.min(100, (tdsNum / Math.max(250, t.tds * 1.6)) * 100));
+        $("kpiTdsBar").style.width = tdsPct + "%";
+        if (af.tdsHigh) setPill($("kpiTdsBadge"), "pill-warn", "超標");
+        else setPill($("kpiTdsBadge"), "pill-ok", "正常");
+
+        // 水位
+        var waterNum = Number(s.water);
+        $("kpiWaterVal").textContent = af.levelFault ? "ERR" : String(Math.round(waterNum));
+        $("kpiWaterTarget").textContent = "目標 " + t.water + "%";
+        var wPct = af.levelFault ? 0 : Math.max(0, Math.min(100, waterNum));
+        $("kpiWaterBar").style.width = wPct + "%";
+        if (af.levelFault) setPill($("kpiWaterBadge"), "pill-danger", "異常");
+        else if (waterNum < UNO_CFG.MIN_SAFE_WATER) setPill($("kpiWaterBadge"), "pill-danger", "低水位");
+        else if (af.needRefill) setPill($("kpiWaterBadge"), "pill-warn", "偏低");
+        else setPill($("kpiWaterBadge"), "pill-ok", "正常");
+      }
+
+      function renderDeviceStripAndWiring() {
+        var d = state.devices;
+        var hasAlarm = state.alerts.some(function (a) { return a !== "MANUAL_MODE"; });
+
+        var updateDev = function (cardId, stateId, on, onLabel) {
+          var card = $(cardId);
+          var st = $(stateId);
+          if (card) card.classList.toggle("active", on);
+          setPill(st, on ? "pill-ok" : "pill-muted", on ? onLabel : "待機");
+        };
+
+        updateDev("devD6Card", "devD6State", d.p1, "運轉中(加水)");
+        updateDev("devD7Card", "devD7State", d.p2, "運轉中(抽水)");
+        updateDev("devD10Card", "devD10State", d.fan, "運轉中(散熱)");
+
+        // 同步 SVG 接線圖線路發光動畫
+        var syncWire = function (wireId, nodeId, active) {
+          var w = $(wireId);
+          var n = $(nodeId);
+          if (w) w.classList.toggle("wire-flow", active);
+          if (n) n.classList.toggle("node-live", active);
+        };
+        syncWire("wire-d5", "node-d5", hasAlarm);
+        syncWire("wire-d6", "node-d6", d.p1);
+        syncWire("wire-d7", "node-d7", d.p2);
+        syncWire("wire-d10", "node-d10", d.fan);
+      }
+
+      function renderControlPanels() {
+        var isMan = state.mode === "manual";
+        $("autoDecisionPanel").classList.toggle("hidden", isMan);
+        $("manualControlPanel").classList.toggle("hidden", !isMan);
+
+        if (!isMan) {
+          var model = buildAutoDecisionModel();
+          $("decisionTime").textContent = state.sensor.time || formatTimeNow();
+          var hl = $("decisionHeadline");
+          hl.className = "headline-box " + model.headlineCls;
+          hl.textContent = model.headline;
+
+          var cardsWrap = $("decisionCards");
+          clearEl(cardsWrap);
+          for (var i = 0; i < model.cards.length; i++) {
+            var c = model.cards[i];
+            var box = makeEl("div", "reason-card " + c.cls);
+            box.appendChild(makeEl("div", "reason-title", c.title));
+            box.appendChild(makeEl("div", "", c.text));
+            cardsWrap.appendChild(box);
+          }
+        } else {
+          var setManBtn = function (btnId, pillId, on) {
+            var btn = $(btnId);
+            if (btn) btn.classList.toggle("on", on);
+            setPill($(pillId), on ? "pill-ok" : "pill-muted", on ? "運轉中" : "關閉");
+          };
+          setManBtn("btnManD6", "btnManD6State", state.devices.p1);
+          setManBtn("btnManD7", "btnManD7State", state.devices.p2);
+          setManBtn("btnManD10", "btnManD10State", state.devices.fan);
+          $("chkBenchMode").checked = state.benchMode;
+
+          var lockMsg = state.benchMode
+            ? "桌面空測：僅保留 D6/D7 互斥"
+            : "互斥＋水位互鎖生效 (40%~95%)";
+          $("manualSyncText").textContent = lockMsg + " · 感測時間 " + (state.sensor.time || "--:--:--");
+        }
+      }
+
+      function renderTargetInputs() {
+        var setIfUnfocused = function (id, val) {
+          var el = $(id);
+          if (el && document.activeElement !== el) el.value = val;
+        };
+        setIfUnfocused("inTargetPh", state.targets.ph.toFixed(1));
+        setIfUnfocused("inTargetTds", String(Math.round(state.targets.tds)));
+        setIfUnfocused("inTargetTemp", state.targets.temp.toFixed(1));
+        setIfUnfocused("inTargetWater", String(Math.round(state.targets.water)));
+      }
+
+      function renderAll() {
+        evaluateControlEngine();
+        renderTopStatus();
+        renderKpiCards();
+        renderDeviceStripAndWiring();
+        renderControlPanels();
+        renderTargetInputs();
+        $("chartCountBadge").textContent = state.history.length + " 筆";
+        drawMainChart();
+        if (state.waveModal.open) renderWaveModal();
+      }
+
+      // =========================================================================
+      // 6. 純 Canvas 趨勢圖與獨立單一數值波形圖引擎
+      // =========================================================================
+      function getSingleMetricRange(key, values) {
+        var def = getMetricDef(key);
+        var t = state.targets[key];
+        var valid = values.filter(function (v) { return !isNaN(v); });
+        if (!valid.length) return { min: def.min, max: def.max };
+
+        var lo = Math.min.apply(null, valid);
+        var hi = Math.max.apply(null, valid);
+        if (!isNaN(t)) {
+          lo = Math.min(lo, t);
+          hi = Math.max(hi, t);
+        }
+        if (key === "temp") {
+          lo = Math.min(lo, t - UNO_CFG.TEMP_BAND);
+          hi = Math.max(hi, t + UNO_CFG.TEMP_BAND);
+        } else if (key === "ph") {
+          lo = Math.min(lo, t - UNO_CFG.PH_BAND);
+          hi = Math.max(hi, t + UNO_CFG.PH_BAND);
+        } else if (key === "water") {
+          lo = Math.min(lo, UNO_CFG.MIN_SAFE_WATER - 4);
+          hi = Math.max(hi, Math.min(100, t + 5));
+        }
+
+        var minSpan = key === "ph" ? 1.2 : (key === "temp" ? 3.0 : (key === "water" ? 30 : 40));
+        var span = Math.max(hi - lo, minSpan);
+        var pad = span * 0.18;
+        var outMin = Math.max(def.min, lo - pad);
+        var outMax = Math.min(def.max > hi + pad ? def.max : hi + pad, hi + pad);
+        if (key === "water") { outMin = Math.max(0, outMin); outMax = Math.min(100, Math.max(outMax, 95)); }
+        if (key === "tds") { outMin = Math.max(0, outMin); }
+        if (outMax - outMin < 0.1) { outMin -= 1; outMax += 1; }
+        return { min: outMin, max: outMax };
+      }
+
+      function setupHiDpiCanvas(canvas, wrap) {
+        var rect = wrap.getBoundingClientRect();
+        var w = Math.max(260, Math.floor(rect.width));
+        var h = Math.max(180, Math.floor(rect.height));
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        var ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, w: w, h: h };
+      }
+
+      function drawSingleMetricCanvas(canvas, wrap, data, key, hoverIdx) {
+        var setup = setupHiDpiCanvas(canvas, wrap);
+        var ctx = setup.ctx, w = setup.w, h = setup.h;
+        var def = getMetricDef(key);
+        var padL = 54, padR = 20, padT = 18, padB = 28;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+
+        ctx.fillStyle = "#080e1a";
+        ctx.fillRect(0, 0, w, h);
+
+        if (!data.length) {
+          ctx.fillStyle = "#64748b";
+          ctx.font = "13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("尚無歷史數據", w / 2, h / 2);
+          return;
+        }
+
+        var vals = data.map(function (d) { return Number(d[key]); });
+        var range = getSingleMetricRange(key, vals);
+        var xOf = function (i) { return padL + (data.length <= 1 ? pw / 2 : (i / (data.length - 1)) * pw); };
+        var yOf = function (v) { return padT + ph - ((v - range.min) / (range.max - range.min)) * ph; };
+
+        // 遲滯安全帶陰影
+        var t = state.targets[key];
+        var bandTop = null, bandBot = null;
+        if (key === "temp") { bandTop = t + UNO_CFG.TEMP_BAND; bandBot = t - UNO_CFG.TEMP_BAND; }
+        else if (key === "ph") { bandTop = t + UNO_CFG.PH_BAND; bandBot = t - UNO_CFG.PH_BAND; }
+        else if (key === "water") { bandTop = t; bandBot = t - UNO_CFG.LEVEL_BAND; }
+        else if (key === "tds") { bandTop = t; bandBot = Math.max(range.min, t - UNO_CFG.TDS_BAND); }
+
+        if (bandTop !== null && bandBot !== null) {
+          var yTop = Math.max(padT, Math.min(padT + ph, yOf(bandTop)));
+          var yBot = Math.max(padT, Math.min(padT + ph, yOf(bandBot)));
+          ctx.fillStyle = "rgba(" + def.rgb + ", 0.11)";
+          ctx.fillRect(padL, Math.min(yTop, yBot), pw, Math.abs(yBot - yTop));
+        }
+
+        // 水平網格與真實 Y 軸刻度
+        var ticks = 4;
+        ctx.font = "11px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        for (var i = 0; i <= ticks; i++) {
+          var ratio = i / ticks;
+          var yy = padT + ph * ratio;
+          var tickVal = range.max - (range.max - range.min) * ratio;
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, yy);
+          ctx.lineTo(padL + pw, yy);
+          ctx.stroke();
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(tickVal.toFixed(def.digits), padL - 8, yy + 4);
+        }
+
+        // 目標線
+        if (!isNaN(t) && t >= range.min && t <= range.max) {
+          var ty = yOf(t);
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL, ty);
+          ctx.lineTo(padL + pw, ty);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#38bdf8";
+          ctx.textAlign = "right";
+          ctx.fillText("目標 " + t.toFixed(def.digits) + def.unit, padL + pw - 4, Math.max(padT + 11, ty - 5));
+        }
+
+        // 水位 40% 安全紅虛線
+        if (key === "water" && UNO_CFG.MIN_SAFE_WATER >= range.min && UNO_CFG.MIN_SAFE_WATER <= range.max) {
+          var sy = yOf(UNO_CFG.MIN_SAFE_WATER);
+          ctx.save();
+          ctx.strokeStyle = "#fb7185";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL, sy);
+          ctx.lineTo(padL + pw, sy);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = "#fb7185";
+          ctx.textAlign = "left";
+          ctx.fillText("40% 防乾燒", padL + 6, sy - 5);
+        }
+
+        // 面積漸層與折線
+        var validPts = [];
+        for (var j = 0; j < vals.length; j++) {
+          if (!isNaN(vals[j])) validPts.push({ i: j, x: xOf(j), y: yOf(vals[j]), v: vals[j] });
+        }
+
+        if (validPts.length > 1) {
+          var grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+          grad.addColorStop(0, "rgba(" + def.rgb + ", 0.34)");
+          grad.addColorStop(1, "rgba(" + def.rgb + ", 0.02)");
+          ctx.beginPath();
+          ctx.moveTo(validPts[0].x, padT + ph);
+          for (var p = 0; p < validPts.length; p++) ctx.lineTo(validPts[p].x, validPts[p].y);
+          ctx.lineTo(validPts[validPts.length - 1].x, padT + ph);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        if (validPts.length > 0) {
+          ctx.beginPath();
+          ctx.strokeStyle = def.color;
+          ctx.lineWidth = 2.4;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          for (var k = 0; k < validPts.length; k++) {
+            if (k === 0) ctx.moveTo(validPts[k].x, validPts[k].y);
+            else ctx.lineTo(validPts[k].x, validPts[k].y);
+          }
+          ctx.stroke();
+
+          for (var m = 0; m < validPts.length; m++) {
+            var pt = validPts[m];
+            var isHover = pt.i === hoverIdx;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, isHover ? 5.5 : 3, 0, Math.PI * 2);
+            ctx.fillStyle = isHover ? "#ffffff" : def.color;
+            ctx.fill();
+            if (isHover) {
+              ctx.strokeStyle = def.color;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Hover 十字準線
+        if (hoverIdx >= 0 && hoverIdx < data.length) {
+          var hx = xOf(hoverIdx);
+          ctx.save();
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + ph);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // X 軸時間標籤
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "center";
+        var step = Math.max(1, Math.ceil(data.length / 6));
+        for (var xi = 0; xi < data.length; xi += step) {
+          ctx.fillText(String(data[xi].time || "").slice(0, 8), xOf(xi), h - 8);
+        }
+        if (data.length > 1 && (data.length - 1) % step !== 0) {
+          ctx.fillText(String(data[data.length - 1].time || "").slice(0, 8), xOf(data.length - 1), h - 8);
+        }
+      }
+
+      function drawMainChart() {
+        var canvas = $("trendCanvas");
+        var wrap = $("chartWrapper");
+        var data = state.history.slice(-30);
+
+        if (state.chartMode !== "all") {
+          drawSingleMetricCanvas(canvas, wrap, data, state.chartMode, state.hoverIndex);
+          return;
+        }
+
+        // 綜合總覽模式（4 條正規化曲線 0~100%）
+        var setup = setupHiDpiCanvas(canvas, wrap);
+        var ctx = setup.ctx, w = setup.w, h = setup.h;
+        var padL = 38, padR = 16, padT = 18, padB = 28;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+
+        ctx.fillStyle = "#080e1a";
+        ctx.fillRect(0, 0, w, h);
+
+        if (!data.length) return;
+
+        var xOf = function (i) { return padL + (data.length <= 1 ? pw / 2 : (i / (data.length - 1)) * pw); };
+
+        ctx.font = "11px ui-monospace, monospace";
+        ctx.textAlign = "right";
+        for (var i = 0; i <= 4; i++) {
+          var yy = padT + (ph * i) / 4;
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+          ctx.beginPath();
+          ctx.moveTo(padL, yy);
+          ctx.lineTo(padL + pw, yy);
+          ctx.stroke();
+          ctx.fillStyle = "#64748b";
+          ctx.fillText((100 - i * 25) + "%", padL - 6, yy + 4);
+        }
+
+        for (var sIdx = 0; sIdx < METRIC_DEFS.length; sIdx++) {
+          var def = METRIC_DEFS[sIdx];
+          if (!state.chartSeries[def.key]) continue;
+          ctx.beginPath();
+          ctx.strokeStyle = def.color;
+          ctx.lineWidth = 2.1;
+          ctx.lineJoin = "round";
+          var started = false;
+          for (var j = 0; j < data.length; j++) {
+            var v = Number(data[j][def.key]);
+            if (isNaN(v)) continue;
+            var norm = Math.max(0, Math.min(1, (v - def.min) / (def.max - def.min)));
+            var px = xOf(j);
+            var py = padT + ph - norm * ph;
+            if (!started) { ctx.moveTo(px, py); started = true; }
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+
+        if (state.hoverIndex >= 0 && state.hoverIndex < data.length) {
+          var hx = xOf(state.hoverIndex);
+          ctx.save();
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + ph);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "center";
+        var step = Math.max(1, Math.ceil(data.length / 6));
+        for (var xi = 0; xi < data.length; xi += step) {
+          ctx.fillText(String(data[xi].time || "").slice(0, 8), xOf(xi), h - 8);
+        }
+      }
+
+      function renderTooltipContent(tipEl, pt, modeKey) {
+        clearEl(tipEl);
+        tipEl.appendChild(makeEl("div", "tip-head mono", pt.time || "--:--:--"));
+
+        if (modeKey !== "all") {
+          var def = getMetricDef(modeKey);
+          var v = Number(pt[modeKey]);
+          var t = state.targets[modeKey];
+          var row1 = makeEl("div", "tip-row mono");
+          row1.appendChild(makeEl("span", "", def.label));
+          var valNode = makeEl("strong", "", isNaN(v) ? "ERR" : v.toFixed(def.digits) + def.unit);
+          valNode.style.color = def.color;
+          row1.appendChild(valNode);
+          tipEl.appendChild(row1);
+
+          if (!isNaN(v) && !isNaN(t)) {
+            var diff = v - t;
+            var sign = diff >= 0 ? "+" : "";
+            var row2 = makeEl("div", "tip-row mono");
+            row2.appendChild(makeEl("span", "", "距目標"));
+            row2.appendChild(makeEl("span", "", sign + diff.toFixed(def.digits) + def.unit));
+            tipEl.appendChild(row2);
+          }
+        } else {
+          for (var i = 0; i < METRIC_DEFS.length; i++) {
+            var s = METRIC_DEFS[i];
+            if (!state.chartSeries[s.key]) continue;
+            var mv = Number(pt[s.key]);
+            var r = makeEl("div", "tip-row mono");
+            var lbl = makeEl("span", "", "● " + s.label);
+            lbl.style.color = s.color;
+            r.appendChild(lbl);
+            r.appendChild(makeEl("strong", "", isNaN(mv) ? "ERR" : mv.toFixed(s.digits) + s.unit));
+            tipEl.appendChild(r);
+          }
+        }
+
+        var devs = [];
+        if (pt.pump1) devs.push("D6補水");
+        if (pt.pump2) devs.push("D7換水");
+        if (pt.fan) devs.push("D10風扇");
+        tipEl.appendChild(makeEl("div", "tip-sub mono", devs.length ? "運轉：" + devs.join("·") : "設備：待機"));
+      }
+
+      function positionTooltip(tipEl, wrap, clientX) {
+        var rect = wrap.getBoundingClientRect();
+        var x = clientX - rect.left;
+        tipEl.classList.remove("hidden");
+        var left = (x + 16 + 170 > rect.width) ? Math.max(8, x - 178) : (x + 14);
+        tipEl.style.left = left + "px";
+        tipEl.style.top = "12px";
+      }
+
+      function handleMainChartHover(clientX) {
+        var wrap = $("chartWrapper");
+        var tip = $("chartTooltip");
+        var data = state.history.slice(-30);
+        if (!data.length) return;
+
+        var rect = wrap.getBoundingClientRect();
+        var padL = state.chartMode === "all" ? 38 : 54;
+        var padR = state.chartMode === "all" ? 16 : 20;
+        var x = clientX - rect.left;
+        var ratio = Math.max(0, Math.min(1, (x - padL) / Math.max(1, rect.width - padL - padR)));
+        var idx = Math.round(ratio * (data.length - 1));
+
+        if (idx !== state.hoverIndex) {
+          state.hoverIndex = idx;
+          drawMainChart();
+        }
+        renderTooltipContent(tip, data[idx], state.chartMode);
+        positionTooltip(tip, wrap, clientX);
+      }
+
+      function clearMainChartHover() {
+        state.hoverIndex = -1;
+        $("chartTooltip").classList.add("hidden");
+        drawMainChart();
+      }
+
+      // =========================================================================
+      // 7. 獨立單一數值波形視窗 (Modal)
+      // =========================================================================
+      function getWaveData() {
+        return state.waveModal.range > 0
+          ? state.history.slice(-state.waveModal.range)
+          : state.history.slice();
+      }
+
+      function renderWaveModal() {
+        var key = state.waveModal.metric;
+        var def = getMetricDef(key);
+        var data = getWaveData();
+
+        var mBtns = $("waveMetricBar").querySelectorAll("[data-metric]");
+        for (var i = 0; i < mBtns.length; i++) {
+          mBtns[i].className = "btn btn-sm" + (mBtns[i].getAttribute("data-metric") === key ? " btn-cyan" : "");
+        }
+
+        var rBtns = $("waveRangeBar").querySelectorAll("[data-range]");
+        for (var j = 0; j < rBtns.length; j++) {
+          rBtns[j].className = "btn btn-sm" + (Number(rBtns[j].getAttribute("data-range")) === state.waveModal.range ? " btn-cyan" : "");
+        }
+
+        var vals = data.map(function (d) { return Number(d[key]); }).filter(function (v) { return !isNaN(v); });
+        var cur = Number(state.sensor[key]);
+        var t = state.targets[key];
+        var fmt = function (v) { return isNaN(v) ? "--" : v.toFixed(def.digits) + def.unit; };
+
+        $("waveStatCur").textContent = fmt(cur);
+        $("waveStatTarget").textContent = fmt(t);
+        if (vals.length) {
+          var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+          $("waveStatMax").textContent = fmt(Math.max.apply(null, vals));
+          $("waveStatMin").textContent = fmt(Math.min.apply(null, vals));
+          $("waveStatAvg").textContent = fmt(sum / vals.length);
+        } else {
+          $("waveStatMax").textContent = "--";
+          $("waveStatMin").textContent = "--";
+          $("waveStatAvg").textContent = "--";
+        }
+
+        drawSingleMetricCanvas($("waveCanvas"), $("waveCanvasWrap"), data, key, state.waveModal.hoverIndex);
+      }
+
+      function openWaveModal(metric) {
+        state.waveModal.open = true;
+        state.waveModal.metric = metric || "temp";
+        state.waveModal.hoverIndex = -1;
+        $("waveTooltip").classList.add("hidden");
+        $("waveModal").classList.remove("hidden");
+        requestAnimationFrame(renderWaveModal);
+      }
+
+      function closeWaveModal() {
+        state.waveModal.open = false;
+        state.waveModal.hoverIndex = -1;
+        $("waveTooltip").classList.add("hidden");
+        $("waveModal").classList.add("hidden");
+      }
+
+      function handleWaveHover(clientX) {
+        var wrap = $("waveCanvasWrap");
+        var tip = $("waveTooltip");
+        var data = getWaveData();
+        if (!data.length) return;
+
+        var rect = wrap.getBoundingClientRect();
+        var x = clientX - rect.left;
+        var ratio = Math.max(0, Math.min(1, (x - 54) / Math.max(1, rect.width - 74)));
+        var idx = Math.round(ratio * (data.length - 1));
+
+        if (idx !== state.waveModal.hoverIndex) {
+          state.waveModal.hoverIndex = idx;
+          drawSingleMetricCanvas($("waveCanvas"), wrap, data, state.waveModal.metric, idx);
+        }
+        renderTooltipContent(tip, data[idx], state.waveModal.metric);
+        positionTooltip(tip, wrap, clientX);
+      }
+
+      function exportWavePng() {
+        try {
+          var canvas = $("waveCanvas");
+          var url = canvas.toDataURL("image/png");
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "aquaguard_" + state.waveModal.metric + "_wave.png";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast("已匯出波形圖 PNG", "ok");
+        } catch (err) {
+          showToast("匯出 PNG 失敗", "danger");
+        }
+      }
+
+      // =========================================================================
+      // 8. 互動控制、情境演練、GAS 原版寫入與 CSV 同步
+      // =========================================================================
+      function pushHistoryPoint(row) {
+        state.sensor.temp = row.temp;
+        state.sensor.ph = row.ph;
+        state.sensor.tds = row.tds;
+        state.sensor.water = row.water;
+        state.sensor.time = row.time || formatTimeNow();
+        evaluateControlEngine();
+        state.history.push({
+          time: state.sensor.time,
+          temp: row.temp,
+          ph: row.ph,
+          tds: row.tds,
+          water: row.water,
+          pump1: state.devices.p1,
+          pump2: state.devices.p2,
+          fan: state.devices.fan
+        });
+        if (state.history.length > 200) state.history.shift();
+        state.lastSyncTime = state.sensor.time;
+        renderAll();
+      }
+
+      function seedInitialHistory() {
+        var now = Date.now();
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var base = [
+          { temp: 25.4, ph: 7.02, tds: 108, water: 81 },
+          { temp: 25.5, ph: 7.04, tds: 112, water: 81 },
+          { temp: 25.7, ph: 7.05, tds: 116, water: 80 },
+          { temp: 25.9, ph: 7.08, tds: 121, water: 80 },
+          { temp: 26.1, ph: 7.10, tds: 126, water: 79 },
+          { temp: 26.4, ph: 7.12, tds: 132, water: 79 },
+          { temp: 26.6, ph: 7.14, tds: 136, water: 78 },
+          { temp: 26.5, ph: 7.13, tds: 135, water: 78 },
+          { temp: 26.2, ph: 7.11, tds: 130, water: 79 },
+          { temp: 26.0, ph: 7.09, tds: 125, water: 80 },
+          { temp: 25.9, ph: 7.08, tds: 120, water: 80 },
+          { temp: 25.8, ph: 7.06, tds: 118, water: 80 },
+          { temp: 25.8, ph: 7.05, tds: 115, water: 80 },
+          { temp: 25.7, ph: 7.04, tds: 114, water: 81 },
+          { temp: 25.8, ph: 7.06, tds: 116, water: 80 },
+          { temp: 25.9, ph: 7.07, tds: 118, water: 80 }
+        ];
+        state.history = [];
+        for (var i = 0; i < base.length; i++) {
+          var dt = new Date(now - (base.length - 1 - i) * 20000);
+          var tStr = pad(dt.getHours()) + ":" + pad(dt.getMinutes()) + ":" + pad(dt.getSeconds());
+          state.sensor.temp = base[i].temp;
+          state.sensor.ph = base[i].ph;
+          state.sensor.tds = base[i].tds;
+          state.sensor.water = base[i].water;
+          state.sensor.time = tStr;
+          evaluateControlEngine();
+          state.history.push({
+            time: tStr,
+            temp: base[i].temp,
+            ph: base[i].ph,
+            tds: base[i].tds,
+            water: base[i].water,
+            pump1: state.devices.p1,
+            pump2: state.devices.p2,
+            fan: state.devices.fan
+          });
+        }
+        state.lastSyncTime = state.sensor.time;
+      }
+
+      function applyDemoScenario(key) {
+        state.mode = "auto";
+        state.autoFlags.inCooldown = false;
+        state.autoFlags.drainTimeout = false;
+        state.autoFlags.fillTimeout = false;
+        state.autoFlags.wc = 0;
+
+        var t = state.targets;
+        var row = { temp: t.temp - 0.1, ph: t.ph, tds: Math.max(60, t.tds - 25), water: t.water };
+        var label = "正常待機";
+
+        if (key === "tds") {
+          row.tds = t.tds + 28;
+          label = "TDS 過高觸發換水";
+        } else if (key === "phlow") {
+          row.ph = Number((t.ph - 0.7).toFixed(2));
+          label = "pH 過低觸發換水";
+        } else if (key === "refill") {
+          row.water = Math.max(46, t.water - 6);
+          label = "水位過低觸發補水";
+        } else if (key === "fan") {
+          row.temp = Number((t.temp + 0.9).toFixed(1));
+          label = "水溫過高啟動風扇";
+        } else if (key === "cooldown") {
+          row.tds = t.tds + 24;
+          state.autoFlags.inCooldown = true;
+          label = "6 小時換水冷卻保護";
+        }
+
+        pushHistoryPoint(row);
+        showToast("已套用演練：" + label, "ok");
+      }
+
+      function stepSimPoint() {
+        var s = state.sensor;
+        var nt = Number(Math.max(18, Math.min(33, s.temp + (Math.random() * 0.4 - 0.18))).toFixed(1));
+        var np = Number(Math.max(5.5, Math.min(8.5, s.ph + (Math.random() * 0.08 - 0.04))).toFixed(2));
+        var nd = Math.max(40, Math.min(300, Math.round(s.tds + (Math.random() * 8 - 3))));
+        var nw = s.water;
+        if (state.devices.p2) nw = Math.max(40, nw - 3);
+        else if (state.devices.p1) nw = Math.min(95, nw + 3);
+        if (state.devices.fan) nt = Number(Math.max(18, nt - 0.2).toFixed(1));
+        pushHistoryPoint({ temp: nt, ph: np, tds: nd, water: nw, time: formatTimeNow() });
+      }
+
+      function toggleMode() {
+        if (state.mode === "auto") {
+          state.mode = "manual";
+          state.manual.p1 = false;
+          state.manual.p2 = false;
+          state.manual.fan = false;
+          showToast("已切換為手動模式（感測持續回報）", "warn");
+        } else {
+          state.mode = "auto";
+          state.manual.p1 = false;
+          state.manual.p2 = false;
+          state.manual.fan = false;
+          showToast("已切回自動模式", "ok");
+        }
+        renderAll();
+      }
+
+      function toggleManualDev(dev) {
+        if (state.mode !== "manual") return;
+        var next = !state.manual[dev];
+        var w = Number(state.sensor.water);
+
+        if (next && !state.benchMode && !state.autoFlags.levelFault) {
+          if (dev === "p1" && w >= UNO_CFG.MAX_SAFE_WATER) {
+            showToast("防溢水互鎖：水位 ≥ 95% 禁止開啟 D6", "danger");
+            return;
+          }
+          if (dev === "p2" && w <= UNO_CFG.MIN_SAFE_WATER) {
+            showToast("防乾燒互鎖：水位 ≤ 40% 禁止開啟 D7", "danger");
+            return;
+          }
+        }
+
+        state.manual[dev] = next;
+        if (dev === "p1" && next) state.manual.p2 = false;
+        if (dev === "p2" && next) state.manual.p1 = false;
+        renderAll();
+      }
+
+      function applyFishPreset(key) {
+        var p = FISH_PRESETS[key];
+        if (!p) return;
+        state.targets.ph = p.ph;
+        state.targets.tds = p.tds;
+        state.targets.temp = p.temp;
+        state.targets.water = p.water;
+        state.fishName = p.name;
+        saveConfig();
+        renderAll();
+        showToast("已套用「" + p.name + "」目標參數", "ok");
+      }
+
+      function splitCsvLine(line) {
+        var out = [], cur = "", inQ = false;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line.charAt(i);
+          if (ch === '"') inQ = !inQ;
+          else if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      function parseCsvAndLoad(csvText, sourceLabel) {
+        var lines = String(csvText || "").replace(/^\uFEFF/, "").replace(/\r/g, "").split("\n").filter(function (l) {
+          return l.trim().length > 0;
+        });
+        if (lines.length < 2) return false;
+
+        var rows = [];
+        for (var i = 1; i < lines.length; i++) {
+          var cols = splitCsvLine(lines[i]);
+          if (cols.length < 5) continue;
+
+          var tRaw = cols[0];
+          var temp = parseFloat(cols[1]);
+          var tds = parseInt(cols[2], 10);
+          var ph = parseFloat(cols[3]);
+          var water = parseFloat(cols[4]);
+          if (isNaN(temp) && isNaN(tds) && isNaN(water)) continue;
+
+          var shortT = tRaw.indexOf(" ") !== -1 ? tRaw.split(" ").pop() : tRaw;
+          rows.push({
+            time: shortT || formatTimeNow(),
+            temp: temp,
+            tds: isNaN(tds) ? 0 : tds,
+            ph: ph,
+            water: water,
+            pump1: /1|運轉|true|on/i.test(cols[5] || ""),
+            pump2: /1|運轉|true|on/i.test(cols[6] || ""),
+            fan: /1|運轉|true|on/i.test(cols[7] || "")
+          });
+        }
+
+        if (!rows.length) return false;
+        state.history = rows.slice(-200);
+        var last = state.history[state.history.length - 1];
+        state.sensor.temp = last.temp;
+        state.sensor.tds = last.tds;
+        state.sensor.ph = last.ph;
+        state.sensor.water = last.water;
+        state.sensor.time = last.time;
+        state.lastSyncTime = formatTimeNow();
+        renderAll();
+        if (sourceLabel) showToast("已載入 " + sourceLabel + "（" + rows.length + " 筆）", "ok");
+        return true;
+      }
+
+      function exportCsv() {
+        var lines = ["時間,水溫(°C),TDS(ppm),pH值,水位(%),補水馬達(外),換水馬達(內),風扇狀態"];
+        for (var i = 0; i < state.history.length; i++) {
+          var r = state.history[i];
+          lines.push([
+            r.time,
+            isNaN(r.temp) ? "nan" : Number(r.temp).toFixed(1),
+            r.tds,
+            isNaN(r.ph) ? "nan" : Number(r.ph).toFixed(2),
+            isNaN(r.water) ? "nan" : Math.round(r.water),
+            r.pump1 ? "運轉中(加水)" : "待機",
+            r.pump2 ? "運轉中(抽水)" : "待機",
+            r.fan ? "運轉中" : "待機"
+          ].join(","));
+        }
+        var blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "aquaguard_data.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("已匯出 CSV（" + state.history.length + " 筆）", "ok");
+      }
+
+      // =========================================================================
+      // 8-1. AI 助手：透過 Gradio API 連接 Colab 的 Tool Use
+      // =========================================================================
+      var DEVICE_LABEL = { p1: "💧 補水馬達(外) D6", p2: "🔄 換水馬達(內) D7", fan: "❄️ 降溫風扇 D10" };
+
+      function normBaseUrl(url) {
+        return String(url || "").trim().replace(/\/+$/, "");
+      }
+
+      function setAiStatus(status) {
+        state.ai.status = status;
+        renderTopStatus();
+      }
+
+      function fetchWithTimeout(url, options, ms) {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, ms);
+        options = options || {};
+        options.signal = ctrl.signal;
+        return fetch(url, options).finally(function () { clearTimeout(timer); });
+      }
+
+      // Gradio 的 API 回應是 SSE 文字：找出 event: complete 後面的 data
+      function parseGradioSse(text) {
+        var lines = String(text || "").split("\n");
+        var ev = "";
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (line.indexOf("event:") === 0) ev = line.slice(6).trim();
+          else if (line.indexOf("data:") === 0) {
+            var d = line.slice(5).trim();
+            if (ev === "complete") return JSON.parse(d);
+            if (ev === "error") throw new Error("Colab 端執行錯誤" + (d && d !== "null" ? "：" + d : ""));
+          }
+        }
+        throw new Error("沒有收到完整回應");
+      }
+
+      // 呼叫 Colab 的 Gradio API：先送出請求取得 event_id，再取回結果
+      async function callGradio(apiName, data, timeoutMs) {
+        var base = normBaseUrl(state.ai.url);
+        if (!/^https?:\/\//.test(base)) throw new Error("請先貼上 Colab 輸出的網址（https://…gradio.live）");
+        var prefixes = ["/gradio_api/call/", "/call/"];
+        var lastErr = null;
+        for (var i = 0; i < prefixes.length; i++) {
+          var endpoint = base + prefixes[i] + apiName;
+          try {
+            var res = await fetchWithTimeout(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ data: data })
+            }, 20000);
+            if (!res.ok) { lastErr = new Error("HTTP " + res.status); continue; }
+            var first = await res.json();
+            if (!first || !first.event_id) { lastErr = new Error("Colab 沒有回傳 event_id"); continue; }
+            var res2 = await fetchWithTimeout(endpoint + "/" + first.event_id, {}, timeoutMs || 120000);
+            return parseGradioSse(await res2.text());
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error("連線失敗");
+      }
+
+      function numOrNull(v) {
+        v = Number(v);
+        return isFinite(v) ? Math.round(v * 100) / 100 : null;
+      }
+
+      // 把監控台目前的狀態打包給 AI：讀值、魚種目標值、設備、最近紀錄
+      function buildAiPayload() {
+        var s = state.sensor;
+        return {
+          fish: state.fishName,
+          targets: state.targets,
+          time: s.time,
+          mode: state.mode,
+          readings: { temp: numOrNull(s.temp), ph: numOrNull(s.ph), tds: numOrNull(s.tds), water: numOrNull(s.water) },
+          devices: { p1: !!state.devices.p1, p2: !!state.devices.p2, fan: !!state.devices.fan },
+          history: state.history.slice(-144).map(function (r) {
+            return { time: r.time, temp: numOrNull(r.temp), ph: numOrNull(r.ph), tds: numOrNull(r.tds), water: numOrNull(r.water) };
+          })
+        };
+      }
+
+      function showTrace(obj) {
+        $("aiTraceReq").textContent = obj && obj.request ? JSON.stringify(obj.request, null, 2) : (obj && obj.request_text) || "—";
+        $("aiTraceRes").textContent = obj && obj.result ? JSON.stringify(obj.result, null, 2) : "—";
+        $("aiTraceStatus").textContent = (obj && obj.status) || "—";
+      }
+
+      function hidePending() {
+        state.ai.pending = null;
+        $("aiConfirm").classList.add("hidden");
+      }
+
+      async function pingAi() {
+        state.ai.url = normBaseUrl($("aiUrlInput").value);
+        saveConfig();
+        setAiStatus("busy");
+        try {
+          var out = await callGradio("ping", [], 20000);
+          var info = JSON.parse(out[0]);
+          setAiStatus("ok");
+          showToast("已連線 Colab（" + info.model + "）", "ok");
+        } catch (err) {
+          setAiStatus("err");
+          showToast("連線失敗：" + err.message, "danger");
+        }
+      }
+
+      async function askAi(question) {
+        question = String(question || "").trim();
+        if (!question) { showToast("請輸入問題", "warn"); return; }
+        if (state.ai.busy) return;
+        state.ai.url = normBaseUrl($("aiUrlInput").value);
+        saveConfig();
+        state.ai.busy = true;
+        hidePending();
+        $("btnAiAsk").disabled = true;
+        $("aiAnswer").textContent = "🤔 AI 思考中…（讀取目前畫面上的數據，約需數秒）";
+        setAiStatus("busy");
+        try {
+          var out = await callGradio("ask_web", [question, JSON.stringify(buildAiPayload())]);
+          var obj = JSON.parse(out[0]);
+          $("aiAnswer").textContent = obj.answer || obj.status || "（沒有回答）";
+          showTrace(obj);
+          setAiStatus("ok");
+
+          // AI 產生的設備操作指令：要使用者確認後才套用
+          var req = obj.request, res = obj.result;
+          if (req && req.tool === "control_device" && res && res.ok && res.needs_confirm && res.changed && DEVICE_LABEL[res.device_key]) {
+            state.ai.pending = { key: res.device_key, on: res.after === "開", label: DEVICE_LABEL[res.device_key] };
+            $("aiConfirmText").textContent = "AI 準備" + (state.ai.pending.on ? "開啟 " : "關閉 ") +
+              state.ai.pending.label + "，要套用到監控台嗎？（會切換為手動模式）";
+            $("aiConfirm").classList.remove("hidden");
+          }
+        } catch (err) {
+          setAiStatus("err");
+          $("aiAnswer").textContent = "⚠️ 無法取得回答：" + err.message +
+            "\n\n請確認：1. Colab 最後的啟動格仍在執行　2. 網址是本次執行產生的 gradio.live 網址　3. 網路連線正常";
+        } finally {
+          state.ai.busy = false;
+          $("btnAiAsk").disabled = false;
+        }
+      }
+
+      // 套用 AI 的操作指令：切換到手動模式並沿用目前設備狀態，再改變指定設備（仍經過安全互鎖）
+      function applyPending() {
+        var p = state.ai.pending;
+        if (!p) return;
+        if (state.mode !== "manual") {
+          state.mode = "manual";
+          state.manual.p1 = !!state.devices.p1;
+          state.manual.p2 = !!state.devices.p2;
+          state.manual.fan = !!state.devices.fan;
+        }
+        if (state.manual[p.key] !== p.on) {
+          state.manual[p.key] = !p.on;      // 讓 toggleManualDev 切換到目標狀態
+          toggleManualDev(p.key);
+        } else {
+          renderAll();
+        }
+        var applied = state.manual[p.key] === p.on;
+        showToast(applied ? "已套用：" + (p.on ? "開啟 " : "關閉 ") + p.label : "未套用（安全互鎖阻擋）", applied ? "ok" : "danger");
+        hidePending();
+      }
+
+      function setWiringFilter(filter) {
+        state.wiringFilter = filter;
+        var btns = $("wiringFilterBar").querySelectorAll("[data-wfilter]");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].className = "btn btn-sm" + (btns[i].getAttribute("data-wfilter") === filter ? " btn-cyan" : "");
+        }
+        var groups = ["sensors", "uart", "relays"];
+        for (var j = 0; j < groups.length; j++) {
+          var g = $("wg-" + groups[j]);
+          if (!g) continue;
+          var show = filter === "all" || filter === groups[j];
+          g.setAttribute("class", show ? "wg-show" : "wg-dim");
+        }
+      }
+
+      // =========================================================================
+      // 9. 事件綁定與初始化
+      // =========================================================================
+      function bindEvents() {
+        $("btnModeToggle").addEventListener("click", toggleMode);
+
+        $("btnSimStream").addEventListener("click", function () {
+          state.simStream = !state.simStream;
+          if (state.simStream) {
+            stepSimPoint();
+            state.simTimer = setInterval(stepSimPoint, 2500);
+            showToast("已開啟模擬感測串流", "ok");
+          } else {
+            clearInterval(state.simTimer);
+            state.simTimer = null;
+            showToast("已停止模擬串流");
+          }
+          renderTopStatus();
+        });
+
+        $("btnAiJump").addEventListener("click", function () {
+          $("aiSection").scrollIntoView({ behavior: "smooth" });
+          $("aiQuestion").focus();
+        });
+
+        // AI 助手
+        $("btnAiPing").addEventListener("click", pingAi);
+        $("btnAiAsk").addEventListener("click", function () { askAi($("aiQuestion").value); });
+        $("aiQuestion").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") askAi(this.value);
+        });
+        $("aiChips").addEventListener("click", function (e) {
+          var chip = e.target.closest("[data-q]");
+          if (!chip) return;
+          $("aiQuestion").value = chip.getAttribute("data-q");
+          askAi(chip.getAttribute("data-q"));
+        });
+        $("btnAiApply").addEventListener("click", applyPending);
+        $("btnAiCancel").addEventListener("click", hidePending);
+
+        $("btnWiringJump").addEventListener("click", function () {
+          $("wiringSection").scrollIntoView({ behavior: "smooth" });
+        });
+
+        $("btnLoadCsv").addEventListener("click", function () { $("csvFileInput").click(); });
+        $("csvFileInput").addEventListener("change", function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) { parseCsvAndLoad(ev.target.result, file.name); };
+          reader.readAsText(file, "utf-8");
+          this.value = "";
+        });
+
+        $("btnExportCsv").addEventListener("click", exportCsv);
+
+        // KPI 卡片點擊開啟獨立波形視窗
+        var kpiCards = document.querySelectorAll(".kpi-card[data-wave]");
+        for (var i = 0; i < kpiCards.length; i++) {
+          kpiCards[i].addEventListener("click", function () {
+            openWaveModal(this.getAttribute("data-wave"));
+          });
+          kpiCards[i].addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openWaveModal(this.getAttribute("data-wave"));
+            }
+          });
+        }
+
+        // Demo 情境按鈕
+        $("demoScenarioBar").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-demo]");
+          if (btn) applyDemoScenario(btn.getAttribute("data-demo"));
+        });
+
+        // 手動模式控制按鈕
+        $("btnManD6").addEventListener("click", function () { toggleManualDev("p1"); });
+        $("btnManD7").addEventListener("click", function () { toggleManualDev("p2"); });
+        $("btnManD10").addEventListener("click", function () { toggleManualDev("fan"); });
+        $("btnManStopAll").addEventListener("click", function () {
+          state.manual.p1 = false;
+          state.manual.p2 = false;
+          state.manual.fan = false;
+          renderAll();
+          showToast("已急停所有手動設備", "warn");
+        });
+        $("chkBenchMode").addEventListener("change", function () {
+          state.benchMode = this.checked;
+          renderAll();
+        });
+
+        // 魚種預設按鈕
+        $("presetBar").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-preset]");
+          if (btn) applyFishPreset(btn.getAttribute("data-preset"));
+        });
+
+        // 目標數值即時變更
+        var bindTargetInput = function (id, key, minV, maxV) {
+          $(id).addEventListener("input", function () {
+            var v = parseFloat(this.value);
+            if (isNaN(v)) return;
+            state.targets[key] = Math.max(minV, Math.min(maxV, v));
+            state.fishName = "自訂";
+            saveConfig();
+            renderAll();
+          });
+        };
+        bindTargetInput("inTargetPh", "ph", 4.0, 10.0);
+        bindTargetInput("inTargetTds", "tds", 20, 1000);
+        bindTargetInput("inTargetTemp", "temp", 15.0, 35.0);
+        bindTargetInput("inTargetWater", "water", 50, 95);
+
+        // 主圖表模式切換與系列核取方塊
+        $("mainChartModeBar").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-mode]");
+          if (!btn) return;
+          state.chartMode = btn.getAttribute("data-mode");
+          state.hoverIndex = -1;
+          $("chartTooltip").classList.add("hidden");
+          var allBtns = $("mainChartModeBar").querySelectorAll("[data-mode]");
+          for (var j = 0; j < allBtns.length; j++) {
+            allBtns[j].className = "btn btn-sm" + (allBtns[j] === btn ? " btn-cyan" : "");
+          }
+          $("mainSeriesChecks").classList.toggle("hidden", state.chartMode !== "all");
+          drawMainChart();
+        });
+
+        $("mainSeriesChecks").addEventListener("change", function (e) {
+          var key = e.target.getAttribute("data-series");
+          if (!key) return;
+          state.chartSeries[key] = e.target.checked;
+          drawMainChart();
+        });
+
+        $("btnExpandChart").addEventListener("click", function () {
+          openWaveModal(state.chartMode === "all" ? "temp" : state.chartMode);
+        });
+
+        // 主圖表滑鼠與觸控互動
+        var chartWrap = $("chartWrapper");
+        chartWrap.addEventListener("mousemove", function (e) { handleMainChartHover(e.clientX); });
+        chartWrap.addEventListener("mouseleave", clearMainChartHover);
+        chartWrap.addEventListener("touchmove", function (e) {
+          if (e.touches && e.touches[0]) handleMainChartHover(e.touches[0].clientX);
+        }, { passive: true });
+        chartWrap.addEventListener("touchend", clearMainChartHover);
+
+        // 獨立波形視窗事件
+        $("waveMetricBar").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-metric]");
+          if (!btn) return;
+          state.waveModal.metric = btn.getAttribute("data-metric");
+          state.waveModal.hoverIndex = -1;
+          $("waveTooltip").classList.add("hidden");
+          renderWaveModal();
+        });
+
+        $("waveRangeBar").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-range]");
+          if (!btn) return;
+          state.waveModal.range = Number(btn.getAttribute("data-range"));
+          state.waveModal.hoverIndex = -1;
+          $("waveTooltip").classList.add("hidden");
+          renderWaveModal();
+        });
+
+        $("btnExportWavePng").addEventListener("click", exportWavePng);
+        $("btnCloseWave").addEventListener("click", closeWaveModal);
+        $("waveModal").addEventListener("click", function (e) {
+          if (e.target === this) closeWaveModal();
+        });
+
+        var waveWrap = $("waveCanvasWrap");
+        waveWrap.addEventListener("mousemove", function (e) { handleWaveHover(e.clientX); });
+        waveWrap.addEventListener("mouseleave", function () {
+          state.waveModal.hoverIndex = -1;
+          $("waveTooltip").classList.add("hidden");
+          if (state.waveModal.open) renderWaveModal();
+        });
+        waveWrap.addEventListener("touchmove", function (e) {
+          if (e.touches && e.touches[0]) handleWaveHover(e.touches[0].clientX);
+        }, { passive: true });
+
+        // 接線圖篩選
+        $("wiringFilterBar").addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-wfilter]");
+          if (btn) setWiringFilter(btn.getAttribute("data-wfilter"));
+        });
+
+        // 全域鍵盤 ESC 與視窗縮放重繪
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            closeWaveModal();
+          }
+        });
+
+        window.addEventListener("resize", function () {
+          drawMainChart();
+          if (state.waveModal.open) renderWaveModal();
+        });
+      }
+
+      function init() {
+        loadConfig();
+        $("aiUrlInput").value = state.ai.url;
+        seedInitialHistory();
+        bindEvents();
+        renderAll();
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
